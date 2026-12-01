@@ -31,4 +31,16 @@ public final class ExportSettings {
     public int extraFrames = 0;
     public int warmupFrames = 30;
     public String ffmpegPath = "ffmpeg";
+    /** Export the replay's sound with the video. Not for GIF. */
+    public boolean audio = true;
+    /**
+     * Where ffmpeg writes the video when the sound is added afterwards, null to write {@link #output} directly. Set by
+     * the exporter.
+     */
+    public File videoFile;
+
+    /** Whether this export gets sound. */
+    public boolean exportsAudio() {
+        return audio && format != FFmpegEncoder.Format.GIF;
+    }
 }

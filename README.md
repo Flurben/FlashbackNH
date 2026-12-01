@@ -22,6 +22,10 @@ FlashbackNH is client-side only. It works in singleplayer and on servers; the se
   from the integrated server so they are captured too.
 - The recording player is reconstructed from the client (smooth movement, head rotation, arm swings, equipment,
   sneaking/sprinting/item use, riding, sleeping, hurt/death animations and block breaking progress).
+- The recording player's own sounds are recorded: footsteps, swimming and splashing, eating and drinking, the hurt and
+  death sounds, falling, and hitting and breaking blocks (with the break particles). The server sends a player's own
+  sounds to everyone but that player, so a replay would otherwise be silent where the recording player does something.
+  Everything else the server sends, such as other players, mobs, machines, doors and explosions, was already recorded.
 - First-person HUD (hotbar, health, food, armor, XP) is recorded and shown while spectating the recording player.
 - Up to four marker keybinds; dimension changes are marked automatically.
 - Crash safe: recordings are written continuously and can be recovered after a crash.
@@ -96,6 +100,16 @@ FlashbackNH is client-side only. It works in singleplayer and on servers; the se
 - Waits for chunk building before saving each frame (vanilla renderer and Angelica 2.1.16). The Angelica 1.0.0-beta66b
   in GT New Horizons 2.8.4 is not recognised by this wait, so the first second or so of an export can still show chunks
   loading in.
+- **Sound**: videos get the replay's sound, as it sounds at the camera, in step with the frames (*Export sound* in the
+  Video tab, on by default). Sounds are placed the way the game places them: they fade out with distance and are
+  panned left and right by where they are relative to the camera, and moving sounds such as minecarts follow their
+  source. Each sound is decoded from the game's own sound files (resource packs and mods' sounds included) and mixed by
+  FlashbackNH frame by frame, so the sound stays in sync however slowly the export runs, and nothing plays on your
+  speakers while exporting. Music is left out. The volume sliders in *Music & Sounds* apply, except *Master*, so a game
+  muted while exporting still exports with sound. MP4 and MKV get AAC, WebM gets Opus and ProRes MOV gets uncompressed
+  sound; a PNG sequence gets an `audio.wav` next to its images, and GIF has no sound. With speed keyframes, sounds play
+  at normal speed where they happen. If ffmpeg cannot add the sound, the video is kept without it and the sound is left
+  next to it as a WAV file.
 - Optional extra frames per saved frame for shader packs that use temporal accumulation (TAA).
 - Speed keyframes, optional hidden nametags, progress display, ESC to cancel.
 - Exports run as fast as the encoder allows: vsync and the frame limit are turned off while exporting and restored
@@ -214,6 +228,13 @@ results read from screenshots, exported files and logs.
 - Camera easing and undo (0.4.0): unit tests for speed without jumps at keyframes and next to Linear segments, starting
   and ending at rest, ease settings, and the default ease giving the same curve as before; in the editor, the ease
   sliders and speed graph, undo and redo of adding keyframes and of easing through the editor's own undo and redo.
+- Sound (0.5.0), singleplayer in the pack: a recording in which the player hits and breaks a dirt block and walks on
+  stone. The replay plays the hits, the break and the footsteps, none of which the server sends to the player who
+  makes them. MP4 and MKV exports have an AAC stereo track exactly as long as the video, with the hits and break at 2-3.3
+  seconds and the footsteps at 6.5-7.5 seconds as the recording had them, and silence in between; a PNG sequence of
+  150 images got an `audio.wav` of exactly 150 frames; an export with sound turned off has no sound track, and no
+  temporary files were left. With the camera 5 blocks to the side, facing so the player was on its right, the right
+  channel peaked at -4.6 dB and the left at -33 dB. Unit tests cover distance, panning, pitch, resampling, looping and the WAV file.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
@@ -230,6 +251,9 @@ results read from screenshots, exported files and logs.
 - Export speed with shader packs and with Distant Horizons since the 0.3.0 speed work.
 - Long recordings, large bases, public servers and other versions of the pack.
 - Distant Horizons on servers, across dimension changes, with other DH or Angelica versions, or with large databases.
+- Sound: WebM and ProRes exports, sounds that move or loop (minecarts, jukeboxes, machines), mods' own sounds, the
+  recording player's sounds on a server, and exports with speed keyframes. How the export's sound compares with what
+  the game plays was checked by its timing and levels, not by listening.
 - Worn items on a server, and of other players. Cosmetic
   armor mods that are not in GTNH, such as Cosmetic Armor, are not supported.
 - Other addons. FalseTweaks 4.4.5 crashed at startup in the pack with FlashbackNH installed; the cause was not determined.
@@ -276,8 +300,9 @@ recordings).
 
 Minecraft 1.7.10 and Forge are very different from modern Fabric, so some things work differently or are missing:
 
-- **Audio is not exported.** 1.7.10's sound engine (Paulscode) has no way to capture its output. Add audio in a video
-  editor.
+- Exported sound is mixed by FlashbackNH from the game's sound files, because 1.7.10's sound engine (Paulscode) has no
+  way to capture its output. Placement and distance follow the game's rules, but the result is not a recording of what
+  OpenAL plays: there is no Doppler effect, and how a sound is panned may differ slightly from your sound driver.
 - Video export uses an external ffmpeg instead of bundled native libraries.
 - The editor UI is built with Minecraft's own GUI system instead of ImGui.
 - Jumping backwards keeps the world and restores only what differs, by replaying the recording from its last world

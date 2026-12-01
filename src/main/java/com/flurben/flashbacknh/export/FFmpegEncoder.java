@@ -101,7 +101,7 @@ public final class FFmpegEncoder implements FrameEncoder {
         Format format = s.format;
         int width = s.width, height = s.height, fps = s.fps, crf = s.crf;
         String preset = s.preset;
-        this.output = s.output;
+        this.output = s.videoFile != null ? s.videoFile : s.output;
         List<String> cmd = new ArrayList<>();
         cmd.add(ffmpeg);
         cmd.add("-y");
@@ -161,7 +161,9 @@ public final class FFmpegEncoder implements FrameEncoder {
                     cmd.add("-tag:v");
                     cmd.add("hvc1");
                 }
-                if (format == Format.MP4 && !s.mp4Layout.movflags.isEmpty()) {
+                // fast start rewrites the file, which only the final file needs
+                boolean rewrite = s.mp4Layout == Mp4Layout.FASTSTART && s.videoFile != null;
+                if (format == Format.MP4 && !s.mp4Layout.movflags.isEmpty() && !rewrite) {
                     cmd.add("-movflags");
                     cmd.add(s.mp4Layout.movflags);
                 }
@@ -305,6 +307,77 @@ public final class FFmpegEncoder implements FrameEncoder {
             if (b != null) buffers--;
             if (error != null) throw new IOException(error);
             if (!process.isAlive()) throw new IOException("ffmpeg exited unexpectedly\n" + lastLog());
+        }
+    }
+
+    /**
+     * Puts the sound into the finished video: the video is copied as it is, the sound is encoded for the container.
+     * Writes {@code s.output}.
+     */
+    public static void addAudio(ExportSettings s, File video, File wav) throws IOException {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(s.ffmpegPath);
+        cmd.add("-y");
+        cmd.add("-hide_banner");
+        cmd.add("-loglevel");
+        cmd.add("warning");
+        cmd.add("-i");
+        cmd.add(video.getAbsolutePath());
+        cmd.add("-i");
+        cmd.add(wav.getAbsolutePath());
+        cmd.add("-map");
+        cmd.add("0:v:0");
+        cmd.add("-map");
+        cmd.add("1:a:0");
+        cmd.add("-c:v");
+        cmd.add("copy");
+        cmd.add("-c:a");
+        switch (s.format) {
+            case WEBM:
+                cmd.add("libopus");
+                cmd.add("-b:a");
+                cmd.add("160k");
+                break;
+            case MOV_PRORES:
+                cmd.add("pcm_s16le");
+                break;
+            default:
+                cmd.add("aac");
+                cmd.add("-b:a");
+                cmd.add("192k");
+                break;
+        }
+        if (s.format == Format.MP4 && !s.mp4Layout.movflags.isEmpty()) {
+            cmd.add("-movflags");
+            cmd.add(s.mp4Layout.movflags);
+        }
+        cmd.add(s.output.getAbsolutePath());
+        FlashbackNH.LOG.info("Adding the sound: {}", String.join(" ", cmd));
+        Process p = new ProcessBuilder(cmd).redirectErrorStream(true)
+            .start();
+        StringBuilder log = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                FlashbackNH.LOG.info("[ffmpeg] {}", line);
+                if (log.length() < 2000) log.append(line)
+                    .append('\n');
+            }
+        }
+        try {
+            if (!p.waitFor(30, TimeUnit.MINUTES)) {
+                p.destroy();
+                throw new IOException("ffmpeg did not finish adding the sound");
+            }
+        } catch (InterruptedException e) {
+            throw new IOException(e);
+        }
+        if (p.exitValue() != 0) {
+            throw new IOException(
+                "ffmpeg failed to add the sound (exit code " + p.exitValue()
+                    + ")\n"
+                    + log.toString()
+                        .trim());
         }
     }
 

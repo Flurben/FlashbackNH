@@ -17,6 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S28PacketEffect;
+import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
@@ -351,6 +353,30 @@ public final class Recorder {
         }
         synchronized (meta) {
             meta.markers.add(m);
+        }
+    }
+
+    /**
+     * A sound the client made for the local player: its steps, eating, hurt sound and the like. The server sends these
+     * to every player but the one they belong to, so they would be missing from the replay.
+     */
+    public void localSound(String name, double x, double y, double z, float volume, float pitch) {
+        if (name == null || name.isEmpty()) return;
+        localPacket(new S29PacketSoundEffect(name, x, y, z, volume, pitch));
+    }
+
+    /** A level event the client played for the local player, such as the sound and particles of a block it broke. */
+    public void localEffect(int type, int x, int y, int z, int data) {
+        localPacket(new S28PacketEffect(type, x, y, z, data, false));
+    }
+
+    private void localPacket(Packet packet) {
+        if (!started || paused || finished) return;
+        try {
+            byte[] data = PacketCodec.encode(packet);
+            if (data != null) writeRaw(ReplayFormat.REC_PACKET, data);
+        } catch (Throwable t) {
+            if (failures++ < 5) FlashbackNH.LOG.error("Unable to record a sound of the local player", t);
         }
     }
 

@@ -131,6 +131,8 @@ public final class EditorState {
         public int pngCompression = -2;
         public int extraFrames = -1;
         public Boolean waitForChunks = null;
+        /** Export the replay's sound; null in replays from before 0.5.0, which then do. */
+        public Boolean audio = null;
         /** The export preset last chosen for this replay, null for custom settings. */
         public String preset = null;
     }

@@ -10,6 +10,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.entity.Entity;
 import net.minecraft.event.ClickEvent;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatStyle;
@@ -23,6 +24,7 @@ import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.compat.DistantHorizonsCompat;
 import com.flurben.flashbacknh.editor.KeyframeTrack;
 import com.flurben.flashbacknh.editor.TrackType;
+import com.flurben.flashbacknh.export.audio.AudioExport;
 import com.flurben.flashbacknh.gui.GuiReplayEditor;
 import com.flurben.flashbacknh.mixins.early.AccessorMinecraft;
 import com.flurben.flashbacknh.replay.ReplayHandler;
@@ -66,6 +68,7 @@ public final class Exporter implements ReplayHandler.ClockDriver {
     private long handOffNanos;
     private boolean finished;
     private final ExportStats stats = new ExportStats();
+    private final AudioExport audio;
 
     // saved state
     private boolean savedHideGui;
@@ -76,10 +79,11 @@ public final class Exporter implements ReplayHandler.ClockDriver {
     private int savedFrameLimit;
     private boolean renderSettingsChanged;
 
-    private Exporter(ReplayHandler handler, ExportSettings settings, FrameEncoder encoder) {
+    private Exporter(ReplayHandler handler, ExportSettings settings, FrameEncoder encoder, AudioExport audio) {
         this.handler = handler;
         this.settings = settings;
         this.encoder = encoder;
+        this.audio = audio;
         this.totalFrames = countFrames(handler, settings);
     }
 
@@ -94,15 +98,37 @@ public final class Exporter implements ReplayHandler.ClockDriver {
         }
         if (settings.endTick <= settings.startTick) throw new IOException("The export range is empty");
         FrameEncoder encoder;
+        File wav = null;
+        settings.videoFile = null;
         if (settings.format == FFmpegEncoder.Format.PNG) {
             encoder = new PngSequenceEncoder(settings.output, settings.pngCompression);
+            if (settings.exportsAudio()) wav = new File(settings.output, "audio.wav");
         } else {
             if (settings.format == FFmpegEncoder.Format.MP4 || settings.format == FFmpegEncoder.Format.MKV) {
                 settings.resolvedEncoder = resolveEncoder(settings);
             }
+            if (settings.exportsAudio()) {
+                // the video is written first, then the sound goes in with it as the final file
+                String name = settings.output.getName();
+                String ext = "." + settings.format.extension;
+                String base = name.endsWith(ext) ? name.substring(0, name.length() - ext.length()) : name;
+                File dir = settings.output.getAbsoluteFile()
+                    .getParentFile();
+                settings.videoFile = new File(dir, base + ".video" + ext);
+                wav = new File(dir, base + ".audio.wav");
+            }
             encoder = new FFmpegEncoder(settings);
         }
-        Exporter e = new Exporter(handler, settings, encoder);
+        AudioExport audio = null;
+        if (wav != null) {
+            try {
+                audio = AudioExport.start(wav, settings.fps);
+            } catch (IOException | RuntimeException ex) {
+                encoder.abort();
+                throw new IOException("Unable to write the sound to " + wav + ": " + ex.getMessage(), ex);
+            }
+        }
+        Exporter e = new Exporter(handler, settings, encoder, audio);
         active = e;
         e.begin();
     }
@@ -288,6 +314,7 @@ public final class Exporter implements ReplayHandler.ClockDriver {
             long done = System.nanoTime();
             stats.saved(renderedAt, done - handOffNanos, done);
             framesWritten++;
+            if (audio != null) mixFrame();
             waited = 0;
             extraLeft = settings.extraFrames;
             if (framesWritten >= totalFrames) {
@@ -323,6 +350,15 @@ public final class Exporter implements ReplayHandler.ClockDriver {
             GL11.glReadBuffer(GL11.GL_BACK);
         }
         reader.read(w, h, sink);
+    }
+
+    /** The sound of the frame just saved, as heard where the view is. */
+    private void mixFrame() {
+        Entity view = mc.renderViewEntity != null ? mc.renderViewEntity : mc.thePlayer;
+        float partial = ((AccessorMinecraft) mc).flashbacknh$getTimer().renderPartialTicks;
+        // the client's own player is at eye height already, other entities at their feet
+        double eyes = view == null || view == mc.thePlayer ? 0 : view.getEyeHeight();
+        audio.frameSaved(view, partial, eyes);
     }
 
     /** Hands frames to the encoder and keeps the time it took apart from the readback's. */
@@ -415,13 +451,23 @@ public final class Exporter implements ReplayHandler.ClockDriver {
 
     private void finish() {
         finished = true;
+        String audioError = null;
+        if (audio != null) {
+            try {
+                audio.finish();
+            } catch (Throwable ex) {
+                audioError = String.valueOf(ex.getMessage());
+            }
+        }
         restore();
         final File out = settings.output;
+        final String soundError = audioError;
         Notifications.show("FlashbackNH", "Finishing export...");
         Thread t = new Thread(() -> {
             try {
                 long closing = System.nanoTime();
                 encoder.close();
+                if (settings.videoFile != null) addAudio(soundError);
                 stats.finish = System.nanoTime() - closing;
                 stats.log("finished", encoder.stats());
                 ExportEstimator.record(settings, stats.msPerFrame(), outputSize(out), stats.savedFrames);
@@ -455,9 +501,47 @@ public final class Exporter implements ReplayHandler.ClockDriver {
         return sum;
     }
 
+    /**
+     * Makes the final file from the video and its sound. When that fails the video is kept without sound, and the sound
+     * next to it, so the two can still be put together in a video editor.
+     */
+    private void addAudio(String soundError) throws IOException {
+        File video = settings.videoFile, wav = audio.getFile();
+        String problem = soundError;
+        if (problem == null) {
+            try {
+                FFmpegEncoder.addAudio(settings, video, wav);
+                delete(video);
+                delete(wav);
+                return;
+            } catch (IOException ex) {
+                FlashbackNH.LOG.error("Unable to add the sound to the export", ex);
+                problem = ex.getMessage();
+                delete(settings.output);
+            }
+        } else {
+            delete(wav);
+        }
+        if (!video.renameTo(settings.output)) {
+            throw new IOException("Unable to rename " + video.getName() + " to " + settings.output.getName());
+        }
+        Notifications.show("Exported without sound", firstLine(problem), 12000);
+    }
+
+    private static String firstLine(String s) {
+        if (s == null) return "";
+        int nl = s.indexOf('\n');
+        return nl < 0 ? s : s.substring(0, nl);
+    }
+
+    private static void delete(File f) {
+        if (f != null && f.exists() && !f.delete()) f.deleteOnExit();
+    }
+
     public void cancel(String message) {
         if (finished) return;
         finished = true;
+        if (audio != null) audio.abort();
         stats.log("stopped (" + message + ")", encoder.stats());
         encoder.abort();
         restore();

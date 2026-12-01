@@ -139,6 +139,7 @@ public class GuiExport extends GuiScreen {
         draft.waitForChunks = s.waitForChunks != null ? s.waitForChunks : Config.exportWaitForChunks;
         draft.useSpeedTrack = s.useSpeedTrack;
         draft.hideNametags = s.hideNametags;
+        draft.audio = s.audio == null || s.audio;
         draft.warmupFrames = Config.exportWarmupFrames;
         filename = s.filename != null ? s.filename : Config.exportFilename;
         presetName = ExportPresets.find(s.preset) != null ? s.preset : null;
@@ -597,6 +598,17 @@ public class GuiExport extends GuiScreen {
             draft.mp4Layout = FFmpegEncoder.Mp4Layout.values()[l];
             y += ROW;
         }
+        if (draft.format == FFmpegEncoder.Format.GIF) {
+            ui.text("GIF has no sound", x, y + 2, Ui.TEXT_DIM);
+        } else {
+            draft.audio = ui.checkbox("Export sound", draft.audio, x, y, w);
+            if (ui.hovered(x, y, w, 11)) {
+                ui.tooltip = draft.format == FFmpegEncoder.Format.PNG
+                    ? "The replay's sound as audio.wav next to the images"
+                    : "The replay's sound, as heard at the camera.\nMusic is left out. The volume sliders in\nMusic & Sounds apply, except Master.";
+            }
+        }
+        y += ROW;
         return y;
     }
 
@@ -947,6 +959,7 @@ public class GuiExport extends GuiScreen {
         s.endTick = d.endTick;
         s.useSpeedTrack = d.useSpeedTrack;
         s.warmupFrames = d.warmupFrames;
+        s.audio = d.audio;
         return s;
     }
 
@@ -963,6 +976,7 @@ public class GuiExport extends GuiScreen {
         saved.filename = filename;
         saved.useSpeedTrack = draft.useSpeedTrack;
         saved.hideNametags = draft.hideNametags;
+        saved.audio = draft.audio;
         saved.encoder = draft.encoder.name();
         saved.x264Preset = draft.preset;
         saved.mp4Layout = draft.mp4Layout.name();

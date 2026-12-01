@@ -292,6 +292,42 @@ public final class DevDriver {
         }
     }
 
+    private int walkTicks;
+    private net.minecraft.util.MovementInput savedInput;
+    private int digX, digY, digZ, digTicks;
+
+    /**
+     * Walking and digging through the player's own movement and block breaking, every tick, as a held key would. Keys
+     * pressed by the harness do not stay down while the window is not focused.
+     */
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || mc.thePlayer == null || mc.playerController == null) return;
+        if (walkTicks > 0 && --walkTicks == 0 && savedInput != null) {
+            mc.thePlayer.movementInput = savedInput;
+            savedInput = null;
+            log(
+                "walked to "
+                    + String.format("%.2f %.2f %.2f", mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ));
+        }
+        if (digTicks > 0) {
+            // the game's own digging, which runs only while the attack key is held in a focused window
+            int attack = mc.gameSettings.keyBindAttack.getKeyCode();
+            digTicks--;
+            if (mc.theWorld.isAirBlock(digX, digY, digZ) || digTicks == 0) {
+                log(
+                    mc.theWorld.isAirBlock(digX, digY, digZ) ? "dug " + digX + " " + digY + " " + digZ
+                        : "dig stopped before the block broke");
+                digTicks = 0;
+                KeyBinding.setKeyBindState(attack, false);
+                mc.inGameHasFocus = false;
+                return;
+            }
+            mc.inGameHasFocus = true;
+            KeyBinding.setKeyBindState(attack, true);
+        }
+    }
+
     @SubscribeEvent
     public void onGuiOpen(net.minecraftforge.client.event.GuiOpenEvent event) {
         FlashbackNH.LOG.info(
@@ -514,6 +550,35 @@ public final class DevDriver {
                 log("place " + line.substring(6) + " " + done);
                 break;
             }
+            case "walk": {
+                // walk <ticks>: forward, through the player's movement input
+                walkTicks = Integer.parseInt(a[1]);
+                if (savedInput == null) savedInput = mc.thePlayer.movementInput;
+                mc.thePlayer.movementInput = new net.minecraft.util.MovementInput() {
+
+                    @Override
+                    public void updatePlayerMoveState() {
+                        moveForward = 1f;
+                        moveStrafe = 0f;
+                        jump = false;
+                        sneak = false;
+                    }
+                };
+                break;
+            }
+            case "dig": {
+                // dig <x> <y> <z> [ticks]: looks at the block and breaks it the way holding the attack key does
+                digX = Integer.parseInt(a[1]);
+                digY = Integer.parseInt(a[2]);
+                digZ = Integer.parseInt(a[3]);
+                digTicks = a.length > 4 ? Integer.parseInt(a[4]) : 200;
+                double dx = digX + 0.5 - mc.thePlayer.posX;
+                double dy = digY + 0.5 - mc.thePlayer.posY;
+                double dz = digZ + 0.5 - mc.thePlayer.posZ;
+                mc.thePlayer.rotationYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+                mc.thePlayer.rotationPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+                break;
+            }
             case "rec":
                 record(a);
                 break;
@@ -586,6 +651,52 @@ public final class DevDriver {
                         .getConfigurationManager()
                         .func_152612_a(name);
                     if (player != null) player.travelToDimension(target);
+                });
+                break;
+            }
+            case "srv": {
+                // srv <command>: runs a command on the integrated server as the player and logs its replies
+                final String name = mc.thePlayer.getCommandSenderName();
+                final String command = line.substring(4)
+                    .replace("@me", name);
+                com.flurben.flashbacknh.util.ServerTasks.schedule(() -> {
+                    net.minecraft.entity.player.EntityPlayerMP player = net.minecraft.server.MinecraftServer.getServer()
+                        .getConfigurationManager()
+                        .func_152612_a(name);
+                    if (player == null) {
+                        log("srv: no player");
+                        return;
+                    }
+                    net.minecraft.command.ICommandSender sender = new net.minecraft.command.ICommandSender() {
+
+                        public String getCommandSenderName() {
+                            return player.getCommandSenderName();
+                        }
+
+                        public net.minecraft.util.IChatComponent func_145748_c_() {
+                            return player.func_145748_c_();
+                        }
+
+                        public void addChatMessage(net.minecraft.util.IChatComponent c) {
+                            log("srv reply: " + c.getUnformattedText());
+                        }
+
+                        public boolean canCommandSenderUseCommand(int level, String cmd) {
+                            return true;
+                        }
+
+                        public net.minecraft.util.ChunkCoordinates getPlayerCoordinates() {
+                            return player.getPlayerCoordinates();
+                        }
+
+                        public net.minecraft.world.World getEntityWorld() {
+                            return player.getEntityWorld();
+                        }
+                    };
+                    int r = net.minecraft.server.MinecraftServer.getServer()
+                        .getCommandManager()
+                        .executeCommand(sender, command);
+                    log("srv " + command + " -> " + r);
                 });
                 break;
             }
@@ -1122,7 +1233,7 @@ public final class DevDriver {
         s.preset = a.length > 8 ? a[8] : "veryfast";
         File outDir = new File(RecordingManager.rootDir(), "exports");
         outDir.mkdirs();
-        s.output = new File(outDir, a[2] + (s.format == FFmpegEncoder.Format.PNG ? "" : ".mp4"));
+        s.output = new File(outDir, a[2] + (s.format == FFmpegEncoder.Format.PNG ? "" : "." + s.format.extension));
         // further arguments set settings by name: mp4Layout=FRAGMENTED, ...
         for (int i = 9; i < a.length; i++) {
             String[] kv = a[i].split("=", 2);

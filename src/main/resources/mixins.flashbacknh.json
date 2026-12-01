@@ -16,10 +16,12 @@
     "early.AccessorNetworkManager",
     "early.AccessorPlayerControllerMP",
     "early.AccessorRenderGlobal",
+    "early.AccessorSoundManager",
     "early.AccessorWorldClient",
     "early.InvokerEntityTrackerEntry",
     "early.MixinChunk",
     "early.MixinEffectRenderer",
+    "early.MixinEntityPlayerSP",
     "early.MixinEntityRenderer",
     "early.MixinGameSettings",
     "early.MixinGuiIngame",
@@ -28,6 +30,7 @@
     "early.MixinPlayerControllerMP",
     "early.MixinRenderManager",
     "early.MixinServerUtilitiesNotifications",
+    "early.MixinSoundManager",
     "early.MixinTimer"
   ],
   "server": []
