@@ -1,0 +1,32 @@
+# The recording player's own sounds, and sound in every export format.
+boot NHTest
+srv gamerule doMobSpawning false
+srv gamemode 1 @me
+srv tp @me -29.5 152 -40.5
+wait 3000
+fill -31 150 -43 -29 150 -25 minecraft:stone
+srv setblock -30 151 -38 minecraft:dirt
+wait 2000
+srv tp @me -29.5 151 -40.5
+wait 3000
+srv gamemode 0 @me
+wait 2000
+rec start
+wait 2000
+dig -30 151 -38
+wait 4000
+look 0 10
+walk 30
+wait 3000
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+render MP4 s_mp4 0 190 640 360 30
+render WEBM s_webm 0 190 640 360 30
+render PNG s_png 0 100 320 180 30
+render MP4 s_silent 0 190 640 360 30 veryfast audio=false
+exit
+until noreplay 60000
+end
