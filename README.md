@@ -37,8 +37,8 @@ FlashbackNH is client-side only. It works in singleplayer and on servers; the se
   replayed. Capes that only exist as a download are stored in the replay as an image.
 - What players wear or hold through other mods is recorded with each player and shown on them in the replay: Baubles
   (including Botania's cosmetic items, Extra Utilities' angel ring wings and other baubles drawn on the player), the
-  Backhand offhand item, Galacticraft's oxygen gear and parachute, and worn
-  Adventure Backpacks and Backpacks. Servers do not always send this to the player it belongs to, and a recording that
+  Backhand offhand item, Galacticraft's oxygen gear and parachute, worn
+  Adventure Backpacks and Backpacks, and Cosmetic Armor Reworked's cosmetic and hidden armor. Servers do not always send this to the player it belongs to, and a recording that
   starts mid-session missed what they sent earlier, so FlashbackNH stores it itself.
 
 ### Replay viewer & editor
@@ -225,6 +225,12 @@ results read from screenshots, exported files and logs.
   started all show on the player in the replay as they did live. So does a worn backpack from the Backpacks mod, in
   its colour when the recording started and in a new colour after it was swapped during the recording. Galacticraft draws the oxygen mask only on your own
   player, so it shows live in third person but not in the replay, the same as other players see you on a server.
+- Cosmetic armor, singleplayer in GTNH 2.8.4 with Cosmetic Armor Reworked 1.0.7-GTNH (the version in GTNH 2.9.2) added,
+  recording started mid-session: a cosmetic helmet and hidden chestplate and leggings show in the replay as they did
+  live, as does the real armor once they were turned off during the recording, and the first state again after
+  rewinding. Replays recorded before this support show the real armor.
+- Settings after restarting the game: the mod settings screen, export settings chosen for one replay and then used for
+  another, flying speed, the replay list's order, and edits to a replay that was open when the game was closed.
 - Camera easing and undo (0.4.0): unit tests for speed without jumps at keyframes and next to Linear segments, starting
   and ending at rest, ease settings, and the default ease giving the same curve as before; in the editor, the ease
   sliders and speed graph, undo and redo of adding keyframes and of easing through the editor's own undo and redo.
@@ -254,8 +260,8 @@ results read from screenshots, exported files and logs.
 - Sound: WebM and ProRes exports, sounds that move or loop (minecarts, jukeboxes, machines), mods' own sounds, the
   recording player's sounds on a server, and exports with speed keyframes. How the export's sound compares with what
   the game plays was checked by its timing and levels, not by listening.
-- Worn items on a server, and of other players. Cosmetic
-  armor mods that are not in GTNH, such as Cosmetic Armor, are not supported.
+- Worn items and cosmetic armor on a server, and of other players. Cosmetic armor mods other than Cosmetic Armor
+  Reworked are not supported.
 - Other addons. FalseTweaks 4.4.5 crashed at startup in the pack with FlashbackNH installed; the cause was not determined.
 
 ## Installation

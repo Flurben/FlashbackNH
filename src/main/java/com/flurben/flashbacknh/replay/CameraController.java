@@ -18,7 +18,7 @@ public final class CameraController {
     private long lastNanos;
     private float speedMultiplier = 1.0f;
     public boolean lockX, lockY, lockZ;
-    public boolean horizontalMovement = true;
+    public boolean horizontalMovement = Config.cameraHorizontal;
 
     public float getSpeed() {
         return Config.cameraBaseSpeed * speedMultiplier;
@@ -33,6 +33,16 @@ public final class CameraController {
         if (wheelDelta == 0) return;
         float factor = wheelDelta > 0 ? 1.15f : 1 / 1.15f;
         speedMultiplier = MathHelper.clamp_float(speedMultiplier * factor, 0.02f, 50f);
+    }
+
+    /** Keeps the speed and direction for the next replay. */
+    void saveSettings() {
+        float speed = Math.round(getSpeed() * 100) / 100f;
+        if (speed == Config.cameraBaseSpeed && horizontalMovement == Config.cameraHorizontal) return;
+        Config.set(Config.CAT_REPLAY, "cameraBaseSpeed", Float.toString(speed));
+        Config.set(Config.CAT_REPLAY, "cameraHorizontal", horizontalMovement);
+        Config.save();
+        speedMultiplier = 1;
     }
 
     public void reset() {

@@ -1,0 +1,47 @@
+# Cosmetic Armor Reworked: shown and hidden armor, on from before the recording starts and changed during it.
+# Needs the mod, which is in GTNH since 2.9. Expected at live1 and replay1: diamond helmet, iron boots, nothing between.
+# At live2 and replay2: full iron armor.
+boot NHTest
+srv gamerule doMobSpawning false
+srv gamemode 1 @me
+srv tp @me -29.5 151 -38.5
+look 0 0
+wear armor 0 minecraft:iron_boots 0
+wear armor 1 minecraft:iron_leggings 0
+wear armor 2 minecraft:iron_chestplate 0
+wear armor 3 minecraft:iron_helmet 0
+wear cosmetic 3 minecraft:diamond_helmet 0
+wear hidearmor 1 minecraft:stone 0
+wear hidearmor 2 minecraft:stone 0
+wait 3000
+view 2
+wait 1500
+shot live1
+rec start
+wait 5000
+wear cosmetic 3 none
+wear hidearmor 1 none
+wear hidearmor 2 none
+wait 3000
+shot live2
+view 0
+wait 2000
+worn
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+pause
+camera -29.5 151.5 -35.5 180 5
+seek 40
+wait 2000
+worn
+shot replay1
+seek 140
+wait 2000
+shot replay2
+seek 40
+wait 2000
+shot replay1_back
+end

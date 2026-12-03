@@ -22,6 +22,7 @@ import com.flurben.flashbacknh.format.ReplayMeta;
 import com.flurben.flashbacknh.gui.GuiSaveReplay;
 import com.flurben.flashbacknh.replay.ReplayHandler;
 import com.flurben.flashbacknh.util.Notifications;
+import com.flurben.flashbacknh.util.Saves;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -195,7 +196,7 @@ public final class RecordingManager {
     /** Packages a finished work directory into a replay archive on a background thread. */
     public static void saveAsync(final File workDir, final ReplayMeta meta, final String name) {
         meta.name = name;
-        Thread t = new Thread(() -> {
+        Saves.start("FlashbackNH replay save", () -> {
             try {
                 File target = uniqueFile(replaysDir(), sanitize(name), ".zip");
                 Map<String, Object> extra = new HashMap<>();
@@ -218,8 +219,7 @@ public final class RecordingManager {
                 FlashbackNH.LOG.error("Unable to save replay", e);
                 Notifications.show("Error Saving Replay", String.valueOf(e.getMessage()), 8000);
             }
-        }, "FlashbackNH replay save");
-        t.start();
+        });
     }
 
     public static File uniqueFile(File dir, String base, String ext) {

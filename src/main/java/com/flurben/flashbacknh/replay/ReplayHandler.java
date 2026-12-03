@@ -72,6 +72,7 @@ import com.flurben.flashbacknh.recording.WorldSnapshot;
 import com.flurben.flashbacknh.replay.net.PacketFilter;
 import com.flurben.flashbacknh.replay.net.ReplayConnection;
 import com.flurben.flashbacknh.util.Notifications;
+import com.flurben.flashbacknh.util.Saves;
 
 /**
  * Plays back a replay. There is at most one active instance.
@@ -271,8 +272,24 @@ public final class ReplayHandler implements PacketFilter.Listener {
         mc.displayGuiScreen(new GuiReplaySelect(new GuiMainMenu()));
     }
 
+    /** Keeps the user's edits and settings when the replay closes, or the game does with a replay open. */
+    private void save() {
+        saveEditorAsync();
+        cameraController.saveSettings();
+    }
+
+    /** The game is closing: saves the open replay's edits and waits for anything still being saved. */
+    public static void onGameClosing() {
+        try {
+            if (active != null) active.save();
+        } catch (Throwable t) {
+            FlashbackNH.LOG.error("Unable to save the open replay's edits", t);
+        }
+        Saves.finish();
+    }
+
     private void close(boolean saveEditor) {
-        if (saveEditor) saveEditorAsync();
+        if (saveEditor) save();
         clockDriver = null;
         try {
             mc.renderViewEntity = mc.thePlayer;
@@ -305,7 +322,7 @@ public final class ReplayHandler implements PacketFilter.Listener {
         final byte[] json = editor.toJson()
             .getBytes(StandardCharsets.UTF_8);
         final File file = archive;
-        Thread t = new Thread(() -> {
+        Saves.start("FlashbackNH editor save", () -> {
             try {
                 Map<String, byte[]> map = new HashMap<>();
                 map.put(ReplayFormat.ENTRY_EDITOR, json);
@@ -315,8 +332,7 @@ public final class ReplayHandler implements PacketFilter.Listener {
             } catch (Throwable e) {
                 FlashbackNH.LOG.error("Unable to save editor state", e);
             }
-        }, "FlashbackNH editor save");
-        t.start();
+        });
     }
 
     private void startConnection() {

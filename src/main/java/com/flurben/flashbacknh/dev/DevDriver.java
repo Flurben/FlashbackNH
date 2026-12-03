@@ -170,6 +170,27 @@ public final class DevDriver {
                             .invoke(null, p);
                         break;
                     }
+                    case "cosmetic":
+                    case "hidearmor": {
+                        // cosmetic <slot> <item> <meta>: over the real armor; hidearmor <slot> <item|none>: none shows
+                        // it
+                        Object man = Class.forName("lain.mods.cos.CosmeticArmorReworked")
+                            .getField("invMan")
+                            .get(null);
+                        Object inv = man.getClass()
+                            .getMethod("getCosArmorInventory", java.util.UUID.class)
+                            .invoke(man, p.getUniqueID());
+                        if (a[1].equals("cosmetic"))
+                            ((net.minecraft.inventory.IInventory) inv).setInventorySlotContents(slot, stack);
+                        else inv.getClass()
+                            .getMethod("setSkinArmor", int.class, boolean.class)
+                            .invoke(inv, slot, stack != null);
+                        ((net.minecraft.inventory.IInventory) inv).markDirty();
+                        break;
+                    }
+                    case "armor":
+                        p.inventory.armorInventory[slot] = stack;
+                        break;
                     case "backpack": {
                         // the worn (personal) backpack of the Backpacks mod
                         Class<?> save = Class.forName("de.eydamos.backpack.saves.PlayerSave");
@@ -764,6 +785,17 @@ public final class DevDriver {
                 Runtime.getRuntime()
                     .halt(137);
                 break;
+            case "config":
+                for (java.lang.reflect.Field f : com.flurben.flashbacknh.Config.class.getFields())
+                    if (f.getType() != net.minecraftforge.common.config.Configuration.class)
+                        log("config " + f.getName() + " = " + f.get(null));
+                break;
+            case "flyspeed":
+                h.cameraController.setSpeed(Float.parseFloat(a[1]));
+                break;
+            case "saveoptions":
+                mc.gameSettings.saveOptions();
+                break;
             case "quit":
                 mc.shutdown();
                 break;
@@ -1148,6 +1180,9 @@ public final class DevDriver {
             }
             case "close":
                 mc.displayGuiScreen(null);
+                break;
+            case "config":
+                mc.displayGuiScreen(new com.flurben.flashbacknh.gui.ConfigGuiFactory.ConfigScreen(s));
                 break;
             case "export":
                 mc.displayGuiScreen(new com.flurben.flashbacknh.gui.GuiExport(s));

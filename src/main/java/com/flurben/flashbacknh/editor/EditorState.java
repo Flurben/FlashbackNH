@@ -122,7 +122,8 @@ public final class EditorState {
         public String format = null;
         public int crf = -1;
         public String filename = null;
-        public boolean hideNametags = false;
+        /** Null in a replay that has not been exported, which then uses the config's default. */
+        public Boolean hideNametags = null;
         public boolean useSpeedTrack = true;
         /** Settings added in 0.3.0; null or -1 in older replays, which then use the config's defaults. */
         public String encoder = null;
@@ -131,7 +132,7 @@ public final class EditorState {
         public int pngCompression = -2;
         public int extraFrames = -1;
         public Boolean waitForChunks = null;
-        /** Export the replay's sound; null in replays from before 0.5.0, which then do. */
+        /** Export the replay's sound; null in replays from before 0.5.0, which then use the config's default. */
         public Boolean audio = null;
         /** The export preset last chosen for this replay, null for custom settings. */
         public String preset = null;

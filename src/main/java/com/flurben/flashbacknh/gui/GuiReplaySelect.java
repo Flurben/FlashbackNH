@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -27,6 +28,7 @@ import org.lwjgl.Sys;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
+import com.flurben.flashbacknh.Config;
 import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.format.ReplayArchive;
 import com.flurben.flashbacknh.format.ReplayFormat;
@@ -39,8 +41,11 @@ public class GuiReplaySelect extends GuiScreen implements GuiYesNoCallback {
 
     private static final int ROW_H = 38;
     private static final String[] SORTS = { "Date", "Name", "World", "Duration", "Size" };
-    private static int sortMode;
-    private static boolean sortDescending = true;
+    private int sortMode = Math.max(
+        0,
+        Arrays.asList(SORTS)
+            .indexOf(Config.replaySort));
+    private boolean sortDescending = Config.replaySortDescending;
 
     private static final class Entry {
 
@@ -175,6 +180,9 @@ public class GuiReplaySelect extends GuiScreen implements GuiYesNoCallback {
             case 3:
                 if (isShiftKeyDown()) sortDescending = !sortDescending;
                 else sortMode = (sortMode + 1) % SORTS.length;
+                Config.set(Config.CAT_REPLAY, "replaySort", SORTS[sortMode]);
+                Config.set(Config.CAT_REPLAY, "replaySortDescending", sortDescending);
+                Config.save();
                 b.displayString = "Sort: " + SORTS[sortMode] + (sortDescending ? " v" : " ^");
                 reload();
                 break;

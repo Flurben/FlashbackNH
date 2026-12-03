@@ -138,11 +138,15 @@ public class GuiExport extends GuiScreen {
         draft.extraFrames = s.extraFrames >= 0 ? s.extraFrames : Config.exportExtraFrames;
         draft.waitForChunks = s.waitForChunks != null ? s.waitForChunks : Config.exportWaitForChunks;
         draft.useSpeedTrack = s.useSpeedTrack;
-        draft.hideNametags = s.hideNametags;
-        draft.audio = s.audio == null || s.audio;
+        draft.hideNametags = s.hideNametags != null ? s.hideNametags : Config.exportHideNametags;
+        draft.audio = s.audio != null ? s.audio : Config.exportSound;
         draft.warmupFrames = Config.exportWarmupFrames;
         filename = s.filename != null ? s.filename : Config.exportFilename;
         presetName = ExportPresets.find(s.preset) != null ? s.preset : null;
+        if (s.width <= 0) {
+            // not exported yet: the defaults are the last export's settings, which may be a preset's
+            for (ExportPreset p : ExportPresets.all()) if (presetName == null && p.matches(draft)) presetName = p.name;
+        }
         if (h != null) {
             draft.startTick = h.editor.inPoint >= 0 ? h.editor.inPoint : 0;
             draft.endTick = h.editor.outPoint >= 0 ? h.editor.outPoint : h.getTotalTicks() - 1;
@@ -985,12 +989,22 @@ public class GuiExport extends GuiScreen {
         saved.waitForChunks = draft.waitForChunks;
         saved.preset = presetName;
         h.markEditorDirty();
-        Config.setAndSave(Config.CAT_EXPORT, "waitForChunks", draft.waitForChunks);
-        Config.setAndSave(Config.CAT_EXPORT, "extraFrames", draft.extraFrames);
-        Config.setAndSave(Config.CAT_EXPORT, "preset", draft.preset);
-        Config.setAndSave(Config.CAT_EXPORT, "mp4Layout", draft.mp4Layout.name());
-        Config.setAndSave(Config.CAT_EXPORT, "encoder", draft.encoder.name());
-        Config.setAndSave(Config.CAT_EXPORT, "pngCompression", draft.pngCompression);
+        Config.set(Config.CAT_EXPORT, "width", draft.width);
+        Config.set(Config.CAT_EXPORT, "height", draft.height);
+        Config.set(Config.CAT_EXPORT, "fps", draft.fps);
+        Config.set(Config.CAT_EXPORT, "crf", draft.crf);
+        Config.set(Config.CAT_EXPORT, "format", draft.format.name());
+        Config.set(Config.CAT_EXPORT, "sound", draft.audio);
+        Config.set(Config.CAT_EXPORT, "hideNametags", draft.hideNametags);
+        Config.set(Config.CAT_EXPORT, "waitForChunks", draft.waitForChunks);
+        Config.set(Config.CAT_EXPORT, "extraFrames", draft.extraFrames);
+        Config.set(Config.CAT_EXPORT, "preset", draft.preset);
+        Config.set(Config.CAT_EXPORT, "mp4Layout", draft.mp4Layout.name());
+        Config.set(Config.CAT_EXPORT, "encoder", draft.encoder.name());
+        Config.set(Config.CAT_EXPORT, "pngCompression", draft.pngCompression);
+        // a name without variables is meant for this replay only
+        if (filename.contains("%")) Config.set(Config.CAT_EXPORT, "filename", filename);
+        Config.save();
     }
 
     // ------------------------------------------------------------------ helpers

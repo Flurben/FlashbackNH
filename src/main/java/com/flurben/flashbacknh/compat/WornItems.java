@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,10 +23,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
 import com.flurben.flashbacknh.FlashbackNH;
+import com.google.common.cache.Cache;
 
 /**
  * What players wear or hold through other mods, which those mods draw on the player model: baubles (Botania's cosmetic
- * items among them), the offhand item, Galacticraft's oxygen gear, worn backpacks and angel ring wings.
+ * items among them), the offhand item, Galacticraft's oxygen gear, worn backpacks, angel ring wings and cosmetic armor.
  *
  * <p>
  * A server sends this when a player comes into view and when it changes, but not always to the player it belongs to,
@@ -78,7 +80,8 @@ public final class WornItems {
         new AdventureBackpack(),
         new Galacticraft(),
         new AngelRing(),
-        new Backpack());
+        new Backpack(),
+        new CosmeticArmor());
 
     private static int failures;
 
@@ -411,6 +414,57 @@ public final class WornItems {
                 .setInteger(KEY, tag.getInteger("meta"));
             else p.getEntityData()
                 .removeTag(KEY);
+        }
+    }
+
+    /**
+     * Cosmetic Armor Reworked (in GTNH since 2.9): the armor shown instead of the real one, and the slots whose armor
+     * is
+     * hidden. Kept on the client by player UUID; the mod swaps the armor while it draws a player.
+     */
+    private static final class CosmeticArmor extends Source {
+
+        private Object manager;
+        private Method get, write, read;
+        private Field cache;
+
+        CosmeticArmor() {
+            super("cosmeticarmor");
+        }
+
+        @Override
+        void init() throws Exception {
+            manager = Class.forName("lain.mods.cos.CosmeticArmorReworked")
+                .getField("invMan")
+                .get(null);
+            Class<?> client = Class.forName("lain.mods.cos.client.InventoryManagerClient");
+            get = client.getMethod("getCosArmorInventoryClient", UUID.class);
+            cache = client.getDeclaredField("cacheClient");
+            cache.setAccessible(true);
+            Class<?> inv = Class.forName("lain.mods.cos.inventory.InventoryCosArmor");
+            write = inv.getMethod("writeToNBT", NBTTagCompound.class);
+            read = inv.getMethod("readFromNBT", NBTTagCompound.class);
+        }
+
+        @Override
+        NBTTagCompound save(EntityPlayer p) throws Exception {
+            NBTTagCompound tag = new NBTTagCompound();
+            write.invoke(get.invoke(manager, p.getUniqueID()), tag);
+            return tag;
+        }
+
+        @Override
+        void load(EntityPlayer p, NBTTagCompound tag) throws Exception {
+            if (tag.hasNoTags()) return;
+            read.invoke(get.invoke(manager, p.getUniqueID()), tag);
+        }
+
+        @Override
+        void clear() throws Exception {
+            Object c = cache.get(manager);
+            // a map in GTNH's version, a Guava cache in the original
+            if (c instanceof Map) ((Map<?, ?>) c).clear();
+            else((Cache<?, ?>) c).invalidateAll();
         }
     }
 }

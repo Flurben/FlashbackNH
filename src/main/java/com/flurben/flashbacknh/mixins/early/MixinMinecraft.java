@@ -20,6 +20,11 @@ public class MixinMinecraft {
     @Shadow
     private boolean isGamePaused;
 
+    @Inject(method = "shutdownMinecraftApplet", at = @At("HEAD"))
+    private void flashbacknh$saveReplay(CallbackInfo ci) {
+        ReplayHandler.onGameClosing();
+    }
+
     @Inject(method = "runTick", at = @At("HEAD"))
     private void flashbacknh$tickStart(CallbackInfo ci) {
         ReplayHandler handler = ReplayHandler.get();

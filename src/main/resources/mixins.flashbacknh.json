@@ -25,6 +25,7 @@
     "early.MixinEntityRenderer",
     "early.MixinGameSettings",
     "early.MixinGuiIngame",
+    "early.MixinItemRenderer",
     "early.MixinMinecraft",
     "early.MixinNetHandlerPlayClient",
     "early.MixinPlayerControllerMP",

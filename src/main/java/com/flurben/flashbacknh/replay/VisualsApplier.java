@@ -19,6 +19,7 @@ public final class VisualsApplier {
     };
 
     private static Boolean savedClouds;
+    private static boolean appliedClouds;
     private static WorldClient skyWorld;
     private static IRenderHandler savedSky;
 
@@ -26,8 +27,9 @@ public final class VisualsApplier {
 
     public static void apply(Visuals v, boolean exporting) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (savedClouds == null) savedClouds = mc.gameSettings.clouds;
-        mc.gameSettings.clouds = savedClouds && v.renderClouds;
+        // a value that is not what was applied last was set by the user, in the options
+        if (savedClouds == null || mc.gameSettings.clouds != appliedClouds) savedClouds = mc.gameSettings.clouds;
+        mc.gameSettings.clouds = appliedClouds = savedClouds && v.renderClouds;
 
         WorldClient world = mc.theWorld;
         if (world == null) return;
@@ -42,6 +44,12 @@ public final class VisualsApplier {
             skyWorld = null;
             savedSky = null;
         }
+    }
+
+    /** Before options.txt is written: the user's clouds setting instead of the replay's. */
+    public static void beforeOptionsSave() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (savedClouds != null && mc.gameSettings.clouds == appliedClouds) mc.gameSettings.clouds = savedClouds;
     }
 
     public static void restore() {
