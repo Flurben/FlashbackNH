@@ -796,6 +796,24 @@ public final class DevDriver {
             case "saveoptions":
                 mc.gameSettings.saveOptions();
                 break;
+            case "cfgedit": {
+                // cfgedit <key> <value>: changes the config file on disk, as a text editor would
+                java.nio.file.Path f = new File(mc.mcDataDir, "config/flashbacknh.cfg").toPath();
+                String text = new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8);
+                String value = line.substring(line.indexOf(a[1]) + a[1].length() + 1);
+                String edited = text.replaceAll(
+                    "(?m):" + a[1] + "=.*?$",
+                    ":" + a[1] + "=" + java.util.regex.Matcher.quoteReplacement(value));
+                java.nio.file.Files.write(f, edited.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                log("cfgedit changed " + !edited.equals(text));
+                break;
+            }
+            case "cfgline":
+                // cfgline <key>: that setting in the file on disk
+                for (String l : java.nio.file.Files
+                    .readAllLines(new File(mc.mcDataDir, "config/flashbacknh.cfg").toPath()))
+                    if (l.contains(":" + a[1] + "=")) log("cfgline " + l.trim());
+                break;
             case "quit":
                 mc.shutdown();
                 break;

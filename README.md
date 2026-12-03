@@ -229,6 +229,8 @@ results read from screenshots, exported files and logs.
   recording started mid-session: a cosmetic helmet and hidden chestplate and leggings show in the replay as they did
   live, as does the real armor once they were turned off during the recording, and the first state again after
   rewinding. Replays recorded before this support show the real armor.
+- `ffmpegPath` edited in the config file while the game runs, with and without quotes: the export screen uses it at
+  once, and it stays in the file after leaving the export screen, changing another setting and restarting.
 - Settings after restarting the game: the mod settings screen, export settings chosen for one replay and then used for
   another, flying speed, the replay list's order, and edits to a replay that was open when the game was closed.
 - Camera easing and undo (0.4.0): unit tests for speed without jumps at keyframes and next to Linear segments, starting
@@ -270,7 +272,8 @@ results read from screenshots, exported files and logs.
 2. Drop the FlashbackNH jar into your `mods` folder (client only). Use `flashbacknh-<version>.jar`, not the `-dev` or
    `-sources` jar.
 3. For video export, install [ffmpeg](https://ffmpeg.org/download.html) and make sure it is on your `PATH`, or set its
-   full path as `ffmpegPath` in `config/flashbacknh.cfg` (also editable from the Mods menu). PNG export works without
+   full path as `ffmpegPath` in `config/flashbacknh.cfg` (also editable from the Mods menu). Either works while the game
+   is running; open the export screen again afterwards. PNG export works without
    ffmpeg.
 
 ## Usage

@@ -49,7 +49,8 @@ public class GuiExport extends GuiScreen {
 
     private static int exportCount;
     private static volatile String ffmpegVersion;
-    private static volatile boolean ffmpegProbed;
+    /** The path that was checked, to check again when the setting changes. */
+    private static volatile String ffmpegProbed;
     /** The ffmpeg check has finished, found or not. */
     private static volatile boolean ffmpegChecked;
 
@@ -124,6 +125,7 @@ public class GuiExport extends GuiScreen {
 
     public GuiExport(GuiScreen parent) {
         this.parent = parent;
+        Config.refresh();
         ReplayHandler h = ReplayHandler.get();
         EditorState.ExportSettings s = h != null ? h.editor.export : new EditorState.ExportSettings();
         draft.width = s.width > 0 ? s.width : Config.exportWidth;
@@ -151,12 +153,17 @@ public class GuiExport extends GuiScreen {
             draft.startTick = h.editor.inPoint >= 0 ? h.editor.inPoint : 0;
             draft.endTick = h.editor.outPoint >= 0 ? h.editor.outPoint : h.getTotalTicks() - 1;
         }
-        if (!ffmpegProbed) {
-            ffmpegProbed = true;
+        final String path = Config.ffmpegPath;
+        if (!path.equals(ffmpegProbed)) {
+            ffmpegProbed = path;
+            ffmpegChecked = false;
+            ffmpegVersion = null;
             Thread t = new Thread(() -> {
-                ffmpegVersion = FFmpegEncoder.probe(Config.ffmpegPath);
+                String version = FFmpegEncoder.probe(path);
+                if (!path.equals(ffmpegProbed)) return;
+                ffmpegVersion = version;
                 ffmpegChecked = true;
-                if (ffmpegVersion != null) VideoEncoders.detect(Config.ffmpegPath);
+                if (version != null) VideoEncoders.detect(path);
             }, "FlashbackNH ffmpeg probe");
             t.setDaemon(true);
             t.start();

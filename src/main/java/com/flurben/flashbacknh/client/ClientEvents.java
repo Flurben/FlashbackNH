@@ -255,8 +255,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
         if (FlashbackNH.MODID.equals(event.modID)) {
-            Config.config.save();
-            Config.sync();
+            Config.save();
         }
     }
 

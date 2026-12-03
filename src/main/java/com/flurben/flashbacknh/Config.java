@@ -1,11 +1,14 @@
 package com.flurben.flashbacknh;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
 import net.minecraftforge.common.config.Configuration;
+
+import org.apache.commons.io.FileUtils;
 
 /**
  * All user-facing settings. Stored in config/flashbacknh.cfg and editable from the in-game mod options screen.
@@ -18,6 +21,9 @@ public final class Config {
     public static final String CAT_ADVANCED = "advanced";
 
     public static Configuration config;
+    private static File file;
+    /** The file's time and size when it was last read or written, to notice edits made outside the game. */
+    private static long fileTime, fileSize;
 
     // Recording
     public static boolean autoStartRecording;
@@ -67,8 +73,50 @@ public final class Config {
     private Config() {}
 
     public static void load(File file) {
+        Config.file = file;
         config = new Configuration(file);
+        remember();
         sync();
+    }
+
+    /**
+     * Reads the file again if it was edited while the game runs. Without this the next save would undo the edit, as it
+     * writes every setting.
+     */
+    public static void refresh() {
+        if (config == null || (file.lastModified() == fileTime && file.length() == fileSize)) return;
+        try {
+            config.load();
+            FlashbackNH.LOG.info("Read {} again, it was edited", file.getName());
+        } catch (RuntimeException e) {
+            File copy = new File(file.getPath() + ".errored");
+            FlashbackNH.LOG.error("Unable to read the edited {}, keeping a copy as {}", file, copy.getName(), e);
+            try {
+                FileUtils.copyFile(file, copy);
+            } catch (IOException io) {
+                FlashbackNH.LOG.error("Unable to copy {}", file, io);
+            }
+        }
+        remember();
+        sync();
+    }
+
+    private static void remember() {
+        fileTime = file.lastModified();
+        fileSize = file.length();
+    }
+
+    private static void write() {
+        config.save();
+        remember();
+    }
+
+    /** Windows' "Copy as path" puts quotes around a path. */
+    private static String unquote(String path) {
+        String s = path.trim();
+        if (s.length() > 1 && s.startsWith("\"") && s.endsWith("\"")) s = s.substring(1, s.length() - 1)
+            .trim();
+        return s.isEmpty() ? "ffmpeg" : s;
     }
 
     public static void sync() {
@@ -160,6 +208,7 @@ public final class Config {
             CAT_EXPORT,
             "ffmpeg",
             "Path to the ffmpeg executable used for video export. 'ffmpeg' uses the one on your PATH. PNG sequence export does not need ffmpeg.");
+        ffmpegPath = unquote(ffmpegPath);
         dhLodWaitSeconds = c.getInt(
             "dhLodWaitSeconds",
             CAT_EXPORT,
@@ -245,9 +294,7 @@ public final class Config {
             true,
             "Prevent recorded server packets from opening container/sign/book GUIs during playback.");
 
-        if (c.hasChanged()) {
-            c.save();
-        }
+        if (c.hasChanged()) write();
     }
 
     public static void setAndSave(String category, String key, Object value) {
@@ -258,13 +305,14 @@ public final class Config {
     /** Writes the file after {@link #set}. */
     public static void save() {
         if (config == null) return;
-        config.save();
+        write();
         sync();
     }
 
     /** Changes a setting; {@link #save} has to follow. */
     public static void set(String category, String key, Object value) {
         if (config == null) return;
+        refresh();
         net.minecraftforge.common.config.Property p = config.getCategory(category)
             .get(key);
         if (p == null) return;
