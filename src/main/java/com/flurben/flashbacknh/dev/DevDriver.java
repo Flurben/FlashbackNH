@@ -35,6 +35,7 @@ import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.editor.CameraRig;
 import com.flurben.flashbacknh.editor.Interpolation;
 import com.flurben.flashbacknh.editor.TrackType;
+import com.flurben.flashbacknh.editor.TrackingMarker;
 import com.flurben.flashbacknh.editor.Visuals;
 import com.flurben.flashbacknh.export.ChunkWaiter;
 import com.flurben.flashbacknh.export.ExportSettings;
@@ -764,6 +765,9 @@ public final class DevDriver {
             case "rig":
                 rig(h, a);
                 break;
+            case "track":
+                track(h, a);
+                break;
             case "rigstate":
                 rigState(h);
                 break;
@@ -1008,6 +1012,41 @@ public final class DevDriver {
         r.smoothing = 0;
         h.editor.rigs.add(r);
         log("rig " + r.type + " on " + r.targetName + " fitted=" + fitted + " radius=" + r.radius);
+    }
+
+    /**
+     * track add <x> <y> <z> | aim [shape] [color] | hide (the last one in exports) | depth (shrink and hide all) |
+     * list: tracking markers
+     */
+    private void track(ReplayHandler h, String[] a) {
+        List<TrackingMarker> all = h.editor.trackingMarkers;
+        if (a[1].equals("list")) {
+            for (TrackingMarker m : all) log("track " + new com.google.gson.Gson().toJson(m));
+            return;
+        }
+        if (a[1].equals("hide")) {
+            all.get(all.size() - 1).visible = false;
+            return;
+        }
+        if (a[1].equals("depth")) {
+            for (TrackingMarker m : all) m.shrink = m.hide = true;
+            return;
+        }
+        TrackingMarker m = new TrackingMarker();
+        m.name = "T" + (all.size() + 1);
+        if (a[1].equals("add")) {
+            m.dimension = mc.theWorld.provider.dimensionId;
+            m.x = Double.parseDouble(a[2]);
+            m.y = Double.parseDouble(a[3]);
+            m.z = Double.parseDouble(a[4]);
+        } else if (h.aimTrackingMarker(m)) {
+            if (a.length > 2) m.shape = TrackingMarker.Shape.valueOf(a[2].toUpperCase());
+            if (a.length > 3) m.color = TrackingMarker.Color.valueOf(a[3].toUpperCase());
+        } else {
+            throw new IllegalStateException("Nothing to aim at");
+        }
+        all.add(m);
+        h.markEditorDirty();
     }
 
     private void rigState(ReplayHandler h) {

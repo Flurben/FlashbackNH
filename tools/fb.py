@@ -382,6 +382,9 @@ def describe(path, interval=0.0):
         for wav in path.glob("*.wav"):
             describe(wav, interval)
         return
+    if path.suffix == ".setting":
+        print(f"{path.name}: tracking data, {path.stat().st_size >> 10} KB")
+        return
     r = sh("ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", path, check=False)
     if r.returncode:
         print(f"{path.name}: UNREADABLE {r.stderr.strip()[-200:]}")

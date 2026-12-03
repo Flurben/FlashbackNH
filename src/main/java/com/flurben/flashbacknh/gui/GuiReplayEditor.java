@@ -16,12 +16,14 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import com.flurben.flashbacknh.Config;
+import com.flurben.flashbacknh.client.TrackingMarkerRenderer;
 import com.flurben.flashbacknh.editor.CameraRig;
 import com.flurben.flashbacknh.editor.EditorState;
 import com.flurben.flashbacknh.editor.Interpolation;
 import com.flurben.flashbacknh.editor.Keyframe;
 import com.flurben.flashbacknh.editor.KeyframeTrack;
 import com.flurben.flashbacknh.editor.TrackType;
+import com.flurben.flashbacknh.editor.TrackingMarker;
 import com.flurben.flashbacknh.editor.Visuals;
 import com.flurben.flashbacknh.format.ReplayMeta;
 import com.flurben.flashbacknh.replay.CameraEntity;
@@ -50,6 +52,7 @@ public class GuiReplayEditor extends GuiScreen {
         INSPECTOR,
         MOVEMENT,
         PRESETS,
+        TRACKING,
         HELP
     }
 
@@ -75,6 +78,7 @@ public class GuiReplayEditor extends GuiScreen {
     private Panel panel = lastPanel;
     private final List<Selection> selection = new ArrayList<>();
     private CameraRig selectedRig;
+    private TrackingMarker selectedTracking;
     private String openMenu;
     private String justClosedMenu;
     private int menuX;
@@ -278,6 +282,9 @@ public class GuiReplayEditor extends GuiScreen {
             case Keyboard.KEY_M:
                 addMarker();
                 break;
+            case Keyboard.KEY_T:
+                addTrackingMarker(h);
+                break;
             case Keyboard.KEY_DELETE:
             case Keyboard.KEY_BACK:
                 deleteSelection();
@@ -369,6 +376,7 @@ public class GuiReplayEditor extends GuiScreen {
         justClosedMenu = null;
         boolean popupClick = handlePopupClicks();
 
+        if (panel == Panel.TRACKING) drawTrackingOverlay(h);
         drawTopBar(h);
         drawTimeline(h);
         if (panel != Panel.NONE) drawPanel(h);
@@ -1084,6 +1092,7 @@ public class GuiReplayEditor extends GuiScreen {
                 items.add(check(panel == Panel.INSPECTOR) + "Keyframe Inspector");
                 items.add(check(panel == Panel.MOVEMENT) + "Movement");
                 items.add(check(panel == Panel.PRESETS) + "Camera Presets");
+                items.add(check(panel == Panel.TRACKING) + "Tracking Markers");
                 items.add("Hide UI  (F1)");
                 break;
             case "View":
@@ -1122,7 +1131,8 @@ public class GuiReplayEditor extends GuiScreen {
                 else redo();
                 break;
             case "Window":
-                Panel[] panels = { Panel.PLAYERS, Panel.VISUALS, Panel.INSPECTOR, Panel.MOVEMENT, Panel.PRESETS };
+                Panel[] panels = { Panel.PLAYERS, Panel.VISUALS, Panel.INSPECTOR, Panel.MOVEMENT, Panel.PRESETS,
+                    Panel.TRACKING };
                 if (index < panels.length) {
                     panel = panel == panels[index] ? Panel.NONE : panels[index];
                     panelScroll = 0;
@@ -1159,7 +1169,9 @@ public class GuiReplayEditor extends GuiScreen {
         String title = panel == Panel.PLAYERS ? "Player List"
             : panel == Panel.VISUALS ? "Visuals"
                 : panel == Panel.INSPECTOR ? "Keyframe Inspector"
-                    : panel == Panel.MOVEMENT ? "Movement" : panel == Panel.PRESETS ? "Camera Presets" : "Controls";
+                    : panel == Panel.MOVEMENT ? "Movement"
+                        : panel == Panel.PRESETS ? "Camera Presets"
+                            : panel == Panel.TRACKING ? "Tracking Markers" : "Controls";
         ui.text(title, px, top + 4, Ui.TEXT);
         if (ui.button("x", x + PANEL_W - 14, top + 2, 11, 11)) {
             panel = Panel.NONE;
@@ -1192,6 +1204,9 @@ public class GuiReplayEditor extends GuiScreen {
                 break;
             case PRESETS:
                 y = drawPresets(h, px, y, pw);
+                break;
+            case TRACKING:
+                y = drawTracking(h, px, y, pw);
                 break;
             case HELP:
                 y = drawHelp(px, y, pw);
@@ -1832,12 +1847,121 @@ public class GuiReplayEditor extends GuiScreen {
         return y;
     }
 
+    private void addTrackingMarker(ReplayHandler h) {
+        TrackingMarker m = new TrackingMarker();
+        if (!aim(h, m)) return;
+        m.name = "Marker " + (h.editor.trackingMarkers.size() + 1);
+        h.editor.trackingMarkers.add(m);
+        selectedTracking = m;
+        panel = Panel.TRACKING;
+    }
+
+    private boolean aim(ReplayHandler h, TrackingMarker m) {
+        if (!h.aimTrackingMarker(m)) {
+            Notifications.show(
+                "FlashbackNH",
+                h.isSpectating() ? "Stop spectating to place tracking markers"
+                    : "Point the middle of the view at a block, player or mob");
+            return false;
+        }
+        h.markEditorDirty();
+        return true;
+    }
+
+    /** Names, the selection and where a new marker would go. Not part of the world, so never in an export. */
+    private void drawTrackingOverlay(ReplayHandler h) {
+        double[][] at = TrackingMarkerRenderer.screenPositions();
+        List<TrackingMarker> markers = h.editor.trackingMarkers;
+        for (int i = 0; i < Math.min(at.length, markers.size()); i++) {
+            if (at[i] == null) continue;
+            TrackingMarker m = markers.get(i);
+            int x = (int) Math.round(at[i][0] * width), y = (int) Math.round((1 - at[i][1]) * height);
+            if (x < 0 || y < 0 || x > width || y > height) continue;
+            boolean sel = m == selectedTracking;
+            if (sel) ui.outline(x - 8, y - 8, 17, 17, 0xFFFFD060);
+            // one that exports do not show has to be visible here in some way
+            if (!m.visible) ui.rect(x - 1, y - 1, 3, 3, 0xFF000000 | m.color.rgb);
+            ui.text(m.name, x + 11, y - 4, sel ? 0xFFFFD060 : Ui.TEXT);
+        }
+        // the middle of the picture, which the panels cover a part of
+        ui.rect(width / 2 - 5, height / 2, 11, 1, 0xC0FFFFFF);
+        ui.rect(width / 2, height / 2 - 5, 1, 11, 0xC0FFFFFF);
+    }
+
+    private int drawTracking(ReplayHandler h, int x, int y, int w) {
+        if (ui.button("+ Place at crosshair (T)", x, y, w, 12, false, "On the block, player or mob in the middle"))
+            addTrackingMarker(h);
+        y += 16;
+        List<TrackingMarker> markers = h.editor.trackingMarkers;
+        if (markers.isEmpty()) {
+            String[] lines = { "Marks for attaching text or", "graphics in a video editor.",
+                "Exports show them, and write", "their positions to a file for", "DaVinci Resolve's Fusion page." };
+            for (String l : lines) {
+                ui.text(ui.trim(l, w), x, y, Ui.TEXT_DIM);
+                y += 10;
+            }
+            return y + 2;
+        }
+        for (TrackingMarker m : markers) {
+            boolean sel = m == selectedTracking;
+            if (sel || ui.hovered(x, y, w, 12)) ui.rect(x - 1, y, w + 2, 12, sel ? Ui.ACTIVE : Ui.HOVER);
+            String on = ui.trim(m.target.isEmpty() ? "World" : m.targetName, w / 2);
+            int ow = ui.width(on);
+            ui.text(ui.trim(m.name, w - ow - 6), x + 1, y + 2, Ui.TEXT);
+            ui.text(on, x + w - ow, y + 2, Ui.TEXT_DIM);
+            if (ui.clicked(x, y, w, 12, 0)) selectedTracking = m;
+            y += 12;
+        }
+        if (selectedTracking == null || !markers.contains(selectedTracking)) {
+            selectedTracking = null;
+            return y + 4;
+        }
+        y += 4;
+        ui.separator(x, y, w);
+        y += 5;
+        TrackingMarker m = selectedTracking;
+        String before = GSON.toJson(m);
+        m.name = ui.textField("trackingName" + markers.indexOf(m), m.name, x, y, w, 12, 40, "Name");
+        y += 15;
+        if (ui.button("Shape: " + m.shape.displayName, x, y, w, 12, false, "Click to change")) {
+            m.shape = TrackingMarker.Shape.values()[(m.shape.ordinal() + 1) % TrackingMarker.Shape.values().length];
+        }
+        y += 14;
+        if (ui.button("Color: " + m.color.displayName, x, y, w, 12, false, "Click to change")) {
+            m.color = TrackingMarker.Color.values()[(m.color.ordinal() + 1) % TrackingMarker.Color.values().length];
+        }
+        y += 15;
+        m.size = ui.sliderRow("Size", m.size, TrackingMarker.MIN_SIZE, TrackingMarker.MAX_SIZE, 0.05, "%.2f", x, y, w);
+        y += 14;
+        m.visible = ui.checkbox("Show in exports", m.visible, x, y, w);
+        if (ui.hovered(x, y, w, 11)) ui.tooltip = "Its position is exported either way";
+        y += 13;
+        m.shrink = ui.checkbox("Shrink with distance", m.shrink, x, y, w);
+        if (ui.hovered(x, y, w, 11)) ui.tooltip = "In DaVinci Resolve: what you attach has its full size when closest";
+        y += 13;
+        m.hide = ui.checkbox("Hide when covered", m.hide, x, y, w);
+        if (ui.hovered(x, y, w, 11))
+            ui.tooltip = "In DaVinci Resolve: what you attach is gone while the marker is covered";
+        y += 15;
+        int hw = (w - 2) / 2;
+        if (ui.button("Move here", x, y, hw, 12, false, "To what the crosshair points at")) aim(h, m);
+        if (ui.button("Delete", x + hw + 2, y, w - hw - 2, 12)) {
+            markers.remove(m);
+            selectedTracking = null;
+            h.markEditorDirty();
+            return y + 14;
+        }
+        y += 14;
+        if (!before.equals(GSON.toJson(m))) h.markEditorDirty();
+        return y;
+    }
+
     private int drawHelp(int x, int y, int w) {
         String[] lines = { "Right mouse (hold): fly", "WASD / Space / Shift: move", "Scroll while flying: speed",
             "Ctrl while flying: boost", "Space: play / pause", "Left / Right: -/+ 1 tick", "Shift+Left/Right: -/+ 1 s",
             "Up / Down: next/prev keyframe", "I / O: in / out point", "K: camera keyframe", "M: add marker",
-            "Drag a number or click to type", "Double-click a slider to type", "Del: delete keyframes",
-            "Ctrl+C / Ctrl+V: copy/paste", "Ctrl+Z / Ctrl+Y: undo/redo", "Ctrl+A: select all",
+            "T: add tracking marker", "Drag a number or click to type", "Double-click a slider to type",
+            "Del: delete keyframes", "Ctrl+C / Ctrl+V: copy/paste", "Ctrl+Z / Ctrl+Y: undo/redo", "Ctrl+A: select all",
             "Ctrl+drag playhead: preview", "Scroll on timeline: zoom", "F1: hide editor UI", "Ctrl+E: export",
             "Esc: replay menu" };
         for (String l : lines) {

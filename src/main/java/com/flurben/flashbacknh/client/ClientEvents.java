@@ -326,6 +326,11 @@ public final class ClientEvents {
         } catch (Throwable t) {
             FlashbackNH.LOG.debug("Camera path render failed", t);
         }
+        try {
+            TrackingMarkerRenderer.render(event.partialTicks);
+        } catch (Throwable t) {
+            FlashbackNH.LOG.debug("Tracking marker render failed", t);
+        }
     }
 
     // ------------------------------------------------------------------ thumbnails

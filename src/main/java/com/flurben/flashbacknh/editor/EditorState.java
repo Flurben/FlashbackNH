@@ -27,6 +27,8 @@ public final class EditorState {
     public List<ReplayMeta.Marker> markers = new ArrayList<>();
     /** Camera path presets that follow a moving target. */
     public List<CameraRig> rigs = new ArrayList<>();
+    /** Marks in the world for video editing, not the timeline's {@link #markers}. */
+    public List<TrackingMarker> trackingMarkers = new ArrayList<>();
     /** Timeline zoom: visible range in ticks, and first visible tick. */
     public double zoomTicks = -1;
     public double scrollTick = 0;
@@ -48,6 +50,8 @@ public final class EditorState {
         if (markers == null) markers = new ArrayList<>();
         markers.removeIf(Objects::isNull);
         if (rigs == null) rigs = new ArrayList<>();
+        if (trackingMarkers == null) trackingMarkers = new ArrayList<>();
+        trackingMarkers.removeIf(m -> m == null || !m.repair());
         rigs.removeIf(r -> r == null || r.type == null || r.target == null);
         byType = new EnumMap<>(TrackType.class);
         List<KeyframeTrack> cleaned = new ArrayList<>();
@@ -100,6 +104,7 @@ public final class EditorState {
         visuals = s.visuals;
         markers = s.markers;
         rigs = s.rigs;
+        trackingMarkers = s.trackingMarkers;
         ensureTracks();
     }
 

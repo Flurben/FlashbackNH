@@ -31,9 +31,12 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.Packet;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Timer;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.chunk.EmptyChunk;
 
@@ -47,6 +50,7 @@ import com.flurben.flashbacknh.editor.CameraRig;
 import com.flurben.flashbacknh.editor.EditorState;
 import com.flurben.flashbacknh.editor.KeyframeTrack;
 import com.flurben.flashbacknh.editor.TrackType;
+import com.flurben.flashbacknh.editor.TrackingMarker;
 import com.flurben.flashbacknh.editor.Visuals;
 import com.flurben.flashbacknh.format.CapeData;
 import com.flurben.flashbacknh.format.PacketChunks;
@@ -62,6 +66,7 @@ import com.flurben.flashbacknh.gui.GuiReplaySelect;
 import com.flurben.flashbacknh.mixins.early.AccessorEntityLivingBase;
 import com.flurben.flashbacknh.mixins.early.AccessorEntityOtherPlayerMP;
 import com.flurben.flashbacknh.mixins.early.AccessorEntityRenderer;
+import com.flurben.flashbacknh.mixins.early.AccessorMinecraft;
 import com.flurben.flashbacknh.mixins.early.AccessorNetHandlerPlayClient;
 import com.flurben.flashbacknh.mixins.early.AccessorRenderGlobal;
 import com.flurben.flashbacknh.mixins.early.AccessorWorldClient;
@@ -166,6 +171,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
     private float currentFov = Float.NaN;
     private float currentRoll;
     private float shakeYaw, shakePitch;
+    /** How far away a tracking marker can be placed, in blocks. */
+    private static final double AIM_RANGE = 128;
     private int decodeFailures;
 
     /** Undo and redo of what is edited in this replay. */
@@ -1366,6 +1373,72 @@ public final class ReplayHandler implements PacketFilter.Listener {
         return new double[] { e.lastTickPosX + (e.posX - e.lastTickPosX) * partialTicks,
             e.lastTickPosY + (e.posY - e.lastTickPosY) * partialTicks - e.yOffset,
             e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * partialTicks, yaw, e.height };
+    }
+
+    /** Where a tracking marker is in this frame, or null while it or its target is not in the world. */
+    public double[] trackingPosition(TrackingMarker m, float partialTicks) {
+        if (mc.theWorld == null) return null;
+        if (m.target.isEmpty()) {
+            return m.dimension == mc.theWorld.provider.dimensionId ? new double[] { m.x, m.y, m.z } : null;
+        }
+        Entity e = findEntity(m.target);
+        return e == null || e.isDead ? null : m.attachedPosition(targetPose(e, partialTicks));
+    }
+
+    /**
+     * Moves a tracking marker to what the middle of the view points at: a block, or a player or mob, which it then is
+     * attached to. Returns false when there is nothing.
+     */
+    public boolean aimTrackingMarker(TrackingMarker m) {
+        CameraEntity camera = getCamera();
+        if (camera == null || isSpectating()) return false;
+        Vec3 look = camera.getLook(1.0F);
+        // the game's ray trace goes back and forth forever from a point exactly on the edge of a block
+        double bx = camera.posX + 1.1e-4, by = camera.posY + 1.3e-4, bz = camera.posZ + 1.7e-4;
+        double ex = bx + look.xCoord * AIM_RANGE, ey = by + look.yCoord * AIM_RANGE, ez = bz + look.zCoord * AIM_RANGE;
+        // the ray trace changes the vectors it is given
+        MovingObjectPosition block = mc.theWorld.func_147447_a(
+            Vec3.createVectorHelper(bx, by, bz),
+            Vec3.createVectorHelper(ex, ey, ez),
+            false,
+            true,
+            false);
+        Vec3 hit = block != null && block.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK ? block.hitVec
+            : null;
+        Vec3 from = Vec3.createVectorHelper(bx, by, bz), to = Vec3.createVectorHelper(ex, ey, ez);
+        double nearest = hit == null ? Double.MAX_VALUE : from.squareDistanceTo(hit);
+        float partialTicks = ((AccessorMinecraft) mc).flashbacknh$getTimer().renderPartialTicks;
+        Entity target = null;
+        double[] targetPose = null;
+        for (Object o : mc.theWorld.loadedEntityList) {
+            if (!(o instanceof EntityLivingBase) || o instanceof CameraEntity) continue;
+            Entity e = (Entity) o;
+            if (e.isDead || editor.visuals.hiddenEntities.contains(entityKey(e))) continue;
+            double[] pose = targetPose(e, partialTicks);
+            // shortcut: the hitbox, which stands out from the model a little; use the model if marks have to touch it
+            double w = e.width / 2;
+            MovingObjectPosition on = AxisAlignedBB
+                .getBoundingBox(pose[0] - w, pose[1], pose[2] - w, pose[0] + w, pose[1] + e.height, pose[2] + w)
+                .calculateIntercept(from, to);
+            if (on == null || from.squareDistanceTo(on.hitVec) >= nearest) continue;
+            nearest = from.squareDistanceTo(on.hitVec);
+            hit = on.hitVec;
+            target = e;
+            targetPose = pose;
+        }
+        if (hit == null) return false;
+        if (target == null) {
+            m.target = m.targetName = "";
+            m.dimension = mc.theWorld.provider.dimensionId;
+            m.x = hit.xCoord;
+            m.y = hit.yCoord;
+            m.z = hit.zCoord;
+        } else {
+            m.target = entityKey(target);
+            m.targetName = target.getCommandSenderName();
+            m.attachAt(targetPose, hit.xCoord, hit.yCoord, hit.zCoord);
+        }
+        return true;
     }
 
     /** The camera of a preset at a time, or null when its target was never seen. */

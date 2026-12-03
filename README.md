@@ -68,6 +68,11 @@ FlashbackNH is client-side only. It works in singleplayer and on servers; the se
 
   Each preset covers a range of ticks on the camera track, starts from where the camera is when you make it, can
   smooth out the target's movement, and blends into the camera keyframes at both ends. They show in exports.
+- **Tracking markers** for attaching text or graphics to something in a video editor (*Window > Tracking Markers*). Point
+  the middle of the view at a block, player or mob and press T: the marker stays on that spot, or moves and turns with
+  the player or mob. Shape, color and size can be set, and *Show in exports* turns it off in the video. Optionally, what you attach
+  in DaVinci Resolve shrinks with distance and hides while the marker is covered. See
+  [Tracking markers in a video editor](#tracking-markers-in-a-video-editor).
 - Number inputs: drag a number sideways or click it to type a value. Values with a natural range (FOV, time of day,
   roll, pitch, weather, shake, preset radius and angles) use sliders; double-click or right-click a slider to type.
   Playback speed and flying speed can be typed in too.
@@ -243,6 +248,16 @@ results read from screenshots, exported files and logs.
   150 images got an `audio.wav` of exactly 150 frames; an export with sound turned off has no sound track, and no
   temporary files were left. With the camera 5 blocks to the side, facing so the player was on its right, the right
   channel peaked at -4.6 dB and the left at -33 dB. Unit tests cover distance, panning, pitch, resampling, looping and the WAV file.
+- Tracking markers (`tools/scenarios/tracking.txt`), with and without Complementary Shaders: one on a walking player and
+  one on a block, with the camera moving, zooming, rolling and shaking, at 16:9 and 9:16. In 165 images each, the middle of
+  the drawn marker was 0.4 pixels or less from the exported position on average, 1.1 at most. An MP4 with speed keyframes
+  had a position for each of its frames, 0.6 pixels off on average or less.
+  In DaVinci Resolve 21, text attached to both markers of that MP4 was on them in all five frames looked at, first to last.
+- Tracking markers that shrink and hide (`tools/scenarios/tracking_depth.txt`), with and without Complementary Shaders:
+  on a block, a walking player and a pig, seen past pillars of stone, leaves and glass, in 165 images each. Except for a
+  few images where leaves or an edge covered about half of a marker, the file hid the ones that were covered in the
+  picture and no others. In DaVinci Resolve 21, the attached text shrank, went away and came back in the six frames
+  looked at.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
@@ -259,6 +274,8 @@ results read from screenshots, exported files and logs.
 - Export speed with shader packs and with Distant Horizons since the 0.3.0 speed work.
 - Long recordings, large bases, public servers and other versions of the pack.
 - Distant Horizons on servers, across dimension changes, with other DH or Angelica versions, or with large databases.
+- Tracking markers in another dimension, and dragging the `.setting` file into DaVinci Resolve (its text was
+  pasted instead).
 - Sound: WebM and ProRes exports, sounds that move or loop (minecarts, jukeboxes, machines), mods' own sounds, the
   recording player's sounds on a server, and exports with speed keyframes. How the export's sound compares with what
   the game plays was checked by its timing and levels, not by listening.
@@ -293,6 +310,7 @@ results read from screenshots, exported files and logs.
 | I / O | Set in / out point |
 | K | Add a camera keyframe |
 | M | Add a marker |
+| T | Add a tracking marker |
 | Delete | Delete selected keyframes |
 | Ctrl+C / Ctrl+V / Ctrl+A | Copy / paste / select all keyframes |
 | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Undo / redo |
@@ -304,6 +322,27 @@ results read from screenshots, exported files and logs.
 
 Files live in `.minecraft/flashbacknh/`: `replays/` (replay archives), `exports/` (videos), `recording/` (in-progress
 recordings).
+
+## Tracking markers in a video editor
+
+An export of a replay with tracking markers gives you two ways to use them:
+
+- **The markers in the picture**, for the tracker of any video editor. Cover them with what you attach.
+- **Their exact positions** for DaVinci Resolve, in a `.setting` file next to the video (`tracking.setting` in the folder
+  of a PNG sequence). Nothing has to be tracked, so you can turn off *Show in exports* for a clean picture. Drag the file
+  into the node area of the Fusion page, or open it in a text editor, copy everything and paste it
+  there. Each marker is a Transform node with its name: connect your text or graphic to it, and merge that over the clip.
+
+Two options of each marker change that file. Both are off until you turn them on, and need a new export after a change:
+
+- **Shrink with distance**: what you attach has the size you gave it where the marker is closest, and is smaller
+  elsewhere. Zooming counts too.
+- **Hide when covered**: what you attach disappears while more than half of the marker is behind something, be it a
+  block, a player or a mob. It disappears as a whole, not bit by bit. Behind leaves it can come and go, as the marker
+  does, and glass hides it only where the glass is not clear.
+
+The positions are per frame, starting with the first. The clip must not be trimmed at its start, and the timeline needs
+the export's frame rate. Markers on a player or mob are placed on its hitbox, which is a little larger than the model.
 
 ## Sharing replays
 

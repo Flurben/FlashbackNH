@@ -1,0 +1,60 @@
+# Tracking markers that shrink and hide: a block, the walking player and a pig, seen past pillars of stone, leaves and
+# glass. Each video is exported without and with the options: where the second .setting puts a marker away, the pillar
+# has to cover it in the picture. The sizes have to follow the distance.
+boot NHTest
+srv gamerule doMobSpawning false
+srv gamemode 1 @me
+srv tp @me -29.5 152 -40.5
+wait 3000
+fill -34 150 -43 -29 150 -25 minecraft:stone
+fill -34 151 -40 -32 151 -38 minecraft:stone
+fill -33 151 -39 -33 151 -39 minecraft:air
+fill -27 151 -38 -27 153 -38 minecraft:stone
+fill -27 151 -40 -27 153 -40 minecraft:leaves
+fill -27 151 -36 -27 153 -36 minecraft:glass
+srv summon Pig -32.5 151 -38.5
+srv tp @me -29.5 151 -40.5
+wait 2000
+look 0 10
+rec start
+wait 3000
+walk 40
+wait 3000
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+pause
+seek 20
+wait 1000
+camera -28 152 -40.5 90 0
+wait 300
+track aim dot magenta
+camera -28 154 -37.4 90 75
+wait 300
+track aim cross green
+camera -32.5 155 -38.5 0 90
+wait 300
+track aim dot white
+track list
+pausemenu
+resize 1600 1000
+wait 500
+gui key T
+wait 500
+shot panel
+gui invoke undo
+resize 854 480
+gui close
+kf camera 0 -24 153 -42 80 12 0
+kf camera 110 -23 154.5 -34 115 20 15
+kf fov 0 55
+kf fov 110 80
+render PNG d_off 0 110 640 360 30
+track depth
+render PNG d_on 0 110 640 360 30
+render MP4 d_video 0 110 640 360 30
+exit
+until noreplay 60000
+end

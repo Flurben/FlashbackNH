@@ -21,6 +21,7 @@ import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
 import com.flurben.flashbacknh.FlashbackNH;
+import com.flurben.flashbacknh.client.TrackingMarkerRenderer;
 import com.flurben.flashbacknh.compat.DistantHorizonsCompat;
 import com.flurben.flashbacknh.editor.KeyframeTrack;
 import com.flurben.flashbacknh.editor.TrackType;
@@ -69,6 +70,8 @@ public final class Exporter implements ReplayHandler.ClockDriver {
     private boolean finished;
     private final ExportStats stats = new ExportStats();
     private final AudioExport audio;
+    /** Null without tracking markers. */
+    private final TrackingData tracking;
 
     // saved state
     private boolean savedHideGui;
@@ -85,6 +88,8 @@ public final class Exporter implements ReplayHandler.ClockDriver {
         this.encoder = encoder;
         this.audio = audio;
         this.totalFrames = countFrames(handler, settings);
+        this.tracking = handler.editor.trackingMarkers.isEmpty() ? null
+            : new TrackingData(handler.editor.trackingMarkers);
     }
 
     public static void start(ReplayHandler handler, ExportSettings settings) throws IOException {
@@ -314,6 +319,7 @@ public final class Exporter implements ReplayHandler.ClockDriver {
             long done = System.nanoTime();
             stats.saved(renderedAt, done - handOffNanos, done);
             framesWritten++;
+            if (tracking != null) tracking.addFrame(TrackingMarkerRenderer.exportPositions());
             if (audio != null) mixFrame();
             waited = 0;
             extraLeft = settings.extraFrames;
@@ -468,6 +474,7 @@ public final class Exporter implements ReplayHandler.ClockDriver {
                 long closing = System.nanoTime();
                 encoder.close();
                 if (settings.videoFile != null) addAudio(soundError);
+                if (tracking != null) writeTracking(out);
                 stats.finish = System.nanoTime() - closing;
                 stats.log("finished", encoder.stats());
                 ExportEstimator.record(settings, stats.msPerFrame(), outputSize(out), stats.savedFrames);
@@ -490,6 +497,16 @@ public final class Exporter implements ReplayHandler.ClockDriver {
             }
         }, "FlashbackNH export finish");
         t.start();
+    }
+
+    private void writeTracking(File out) {
+        File file = TrackingData.fileFor(out);
+        try {
+            tracking.write(file);
+        } catch (IOException e) {
+            FlashbackNH.LOG.error("Unable to write the tracking data to {}", file, e);
+            Notifications.show("Exported without tracking data", String.valueOf(e.getMessage()), 12000);
+        }
     }
 
     /** Bytes written: the video file, or all images of a PNG sequence. */
