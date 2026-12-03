@@ -101,6 +101,7 @@ class PacketFilterTest {
     void bookAndTradePayloadsAreDropped() {
         assertNull(PacketFilter.filter(payload("MC|BOpen"), null));
         assertNull(PacketFilter.filter(payload("MC|TrList"), null));
+        assertNull(PacketFilter.filter(payload("MC|RPack"), null));
         assertNotNull(PacketFilter.filter(payload("gregtech"), null));
     }
 

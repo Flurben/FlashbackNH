@@ -83,7 +83,7 @@ public final class PacketChunks {
         int centerZ = (int) in.getFloat();
         in.getFloat();
         int count = in.getInt();
-        if (count < 0 || count * 3 > in.remaining()) return null;
+        if (count < 0 || count > in.remaining() / 3) return null;
         long[] chunks = new long[count + 1];
         chunks[0] = ReplayIndex.chunkKey(centerX >> 4, centerZ >> 4);
         for (int i = 1; i <= count; i++) {

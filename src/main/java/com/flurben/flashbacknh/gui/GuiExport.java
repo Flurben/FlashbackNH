@@ -94,8 +94,6 @@ public class GuiExport extends GuiScreen {
 
     private static final List<String> FORMAT_NAMES = new ArrayList<>();
     private static final List<String> ENCODER_NAMES = new ArrayList<>();
-    private static final List<String> X264_PRESETS = Arrays
-        .asList("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow");
     private static final List<String> LAYOUT_NAMES = new ArrayList<>();
     private static final int[][] SIZES = { { 1280, 720 }, { 1920, 1080 }, { 2560, 1440 }, { 3840, 2160 },
         { 1080, 1920 }, { 1080, 1080 }, { 854, 480 } };
@@ -128,13 +126,13 @@ public class GuiExport extends GuiScreen {
         Config.refresh();
         ReplayHandler h = ReplayHandler.get();
         EditorState.ExportSettings s = h != null ? h.editor.export : new EditorState.ExportSettings();
-        draft.width = s.width > 0 ? s.width : Config.exportWidth;
-        draft.height = s.height > 0 ? s.height : Config.exportHeight;
-        draft.fps = s.fps > 0 ? s.fps : Config.exportFps;
+        draft.width = clamp(s.width > 0 ? s.width : Config.exportWidth, 16, 16384);
+        draft.height = clamp(s.height > 0 ? s.height : Config.exportHeight, 16, 16384);
+        draft.fps = clamp(s.fps > 0 ? s.fps : Config.exportFps, 1, 1000);
         draft.crf = s.crf >= 0 ? s.crf : Config.exportCrf;
         draft.format = FFmpegEncoder.Format.parse(s.format != null ? s.format : Config.exportFormat);
         draft.encoder = VideoEncoders.Choice.parse(s.encoder != null ? s.encoder : Config.exportEncoder);
-        draft.preset = s.x264Preset != null ? s.x264Preset : Config.exportPreset;
+        draft.preset = VideoEncoders.x264Preset(s.x264Preset != null ? s.x264Preset : Config.exportPreset);
         draft.mp4Layout = FFmpegEncoder.Mp4Layout.parse(s.mp4Layout != null ? s.mp4Layout : Config.exportMp4Layout);
         draft.pngCompression = s.pngCompression >= -1 ? s.pngCompression : Config.exportPngCompression;
         draft.extraFrames = s.extraFrames >= 0 ? s.extraFrames : Config.exportExtraFrames;
@@ -580,10 +578,10 @@ public class GuiExport extends GuiScreen {
         if (h264) {
             cx = row("x264 speed", x, y);
             boolean x264 = resolvedEncoder() == VideoEncoders.Choice.LIBX264;
-            int i = Math.max(0, X264_PRESETS.indexOf(draft.preset));
+            int i = VideoEncoders.X264_PRESETS.indexOf(draft.preset);
             i = ui.dropdown(
                 "x264",
-                X264_PRESETS,
+                VideoEncoders.X264_PRESETS,
                 i,
                 cx,
                 y,
@@ -591,7 +589,7 @@ public class GuiExport extends GuiScreen {
                 12,
                 x264,
                 x264 ? "Slower presets make smaller files at the same quality" : "Only for the x264 encoder");
-            draft.preset = X264_PRESETS.get(i);
+            draft.preset = VideoEncoders.X264_PRESETS.get(i);
             y += ROW;
         }
         if (draft.format == FFmpegEncoder.Format.MP4) {

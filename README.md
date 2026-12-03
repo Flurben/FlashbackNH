@@ -305,6 +305,22 @@ results read from screenshots, exported files and logs.
 Files live in `.minecraft/flashbacknh/`: `replays/` (replay archives), `exports/` (videos), `recording/` (in-progress
 recordings).
 
+## Sharing replays
+
+**Before you share a replay**, know that it holds what the server sent to you while recording, not only what is on
+screen:
+
+- the server's name and address, your player name and UUID, and your list of mods;
+- all chat you received, private messages included, even when chat is hidden in the replay;
+- coordinates, the world around you, and the contents of your inventory and of every container you opened.
+
+An exported video has none of this beyond what it shows.
+
+**Only open replays from people you trust.** A replay plays recorded network packets and block data back into the game
+and all installed mods, as a server would. FlashbackNH limits what it does with a replay's own data, but it cannot
+protect against a flaw in another mod that a made-up packet could use. Opening a replay is about as safe as joining its
+maker's server.
+
 ## Differences from Flashback
 
 Minecraft 1.7.10 and Forge are very different from modern Fabric, so some things work differently or are missing:

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.flurben.flashbacknh.format.ReplayMeta;
 import com.google.gson.Gson;
@@ -45,6 +46,7 @@ public final class EditorState {
         if (visuals == null) visuals = new Visuals();
         if (export == null) export = new ExportSettings();
         if (markers == null) markers = new ArrayList<>();
+        markers.removeIf(Objects::isNull);
         if (rigs == null) rigs = new ArrayList<>();
         rigs.removeIf(r -> r == null || r.type == null || r.target == null);
         byType = new EnumMap<>(TrackType.class);

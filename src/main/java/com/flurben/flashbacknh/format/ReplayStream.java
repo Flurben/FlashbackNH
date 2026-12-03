@@ -127,6 +127,7 @@ public final class ReplayStream implements AutoCloseable {
                 shift += 7;
                 if (shift > 35) throw new IOException("VarInt too big");
             }
+            if (len < 0 || len > end - pos) throw new IOException("Bad record length " + len + " at " + pos);
             if (type == ReplayFormat.REC_TICK) {
                 pos += len;
                 continue;
@@ -144,6 +145,7 @@ public final class ReplayStream implements AutoCloseable {
     }
 
     private Record readRepeated(byte[] reference, long from, long position) throws IOException {
+        if (reference.length < Long.BYTES) throw new IOException("Bad repeat record at " + position);
         long pos = ByteBuffer.wrap(reference)
             .getLong();
         if (pos < 8 || pos >= from) throw new IOException("Bad repeat reference " + pos + " at " + from);
@@ -157,6 +159,7 @@ public final class ReplayStream implements AutoCloseable {
             shift += 7;
             if (shift > 35) throw new IOException("VarInt too big");
         }
+        if (len < 0 || len > end - pos) throw new IOException("Bad record length " + len + " at " + pos);
         byte[] data = new byte[len];
         read(pos, data);
         return new Record((byte) type, data, position);
@@ -281,13 +284,13 @@ public final class ReplayStream implements AutoCloseable {
         }
 
         private void readRest(InputStream in, int first, int length) throws IOException {
-            if (data.length < length) data = new byte[length * 2];
+            if (data.length < length) data = new byte[(int) Math.min(length * 2L, Integer.MAX_VALUE - 8)];
             data[0] = (byte) first;
             readFully(in, 1, length - 1);
         }
 
         private void readData(InputStream in, int length) throws IOException {
-            if (data.length < length) data = new byte[length * 2];
+            if (data.length < length) data = new byte[(int) Math.min(length * 2L, Integer.MAX_VALUE - 8)];
             readFully(in, 0, length);
         }
 

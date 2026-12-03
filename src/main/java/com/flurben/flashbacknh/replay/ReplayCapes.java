@@ -1,13 +1,10 @@
 package com.flurben.flashbacknh.replay;
 
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-
-import javax.imageio.ImageIO;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -15,6 +12,7 @@ import net.minecraft.util.ResourceLocation;
 
 import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.format.CapeData;
+import com.flurben.flashbacknh.util.Untrusted;
 
 /** The recorded capes of a replay, handed to the players the replay spawns. See {@link CapeData}. */
 public final class ReplayCapes {
@@ -65,10 +63,9 @@ public final class ReplayCapes {
             }
         }
         try {
-            BufferedImage image = ImageIO.read(
-                new ByteArrayInputStream(
-                    Base64.getDecoder()
-                        .decode(png)));
+            BufferedImage image = Untrusted.readImage(
+                Base64.getDecoder()
+                    .decode(png));
             if (image == null) return null;
             ResourceLocation location = new ResourceLocation(
                 "flashbacknh",

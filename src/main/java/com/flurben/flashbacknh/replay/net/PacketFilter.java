@@ -88,6 +88,8 @@ public final class PacketFilter {
                 String channel = readString(data, off);
                 if (channel == null) return data;
                 if ("MC|BOpen".equals(channel) || "MC|TrList".equals(channel)) return null;
+                // the server's resource pack: would ask to download from an address the replay chooses
+                if ("MC|RPack".equals(channel)) return null;
                 if (ignoredChannels.contains(channel)) return null;
                 return data;
             }

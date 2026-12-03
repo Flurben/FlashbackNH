@@ -133,13 +133,13 @@ public final class TileBatch {
     /** Decodes a payload. Every tile entity gets its own tag, with its coordinates back in place. */
     public static void read(byte[] data, Sink sink) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
-        NBTTagCompound[] templates = new NBTTagCompound[ReplayStream.readVarInt(in, null)];
+        NBTTagCompound[] templates = new NBTTagCompound[readCount(in)];
         for (int i = 0; i < templates.length; i++) {
-            byte[] encoded = new byte[ReplayStream.readVarInt(in, null)];
+            byte[] encoded = new byte[readCount(in)];
             in.readFully(encoded);
             templates[i] = CompressedStreamTools.read(new DataInputStream(new ByteArrayInputStream(encoded)));
         }
-        int chunkCount = ReplayStream.readVarInt(in, null);
+        int chunkCount = readCount(in);
         int[] chunkX = new int[chunkCount];
         int[] chunkZ = new int[chunkCount];
         int[] counts = new int[chunkCount];
@@ -147,8 +147,9 @@ public final class TileBatch {
         for (int i = 0; i < chunkCount; i++) {
             chunkX[i] = unzigzag(ReplayStream.readVarInt(in, null));
             chunkZ[i] = unzigzag(ReplayStream.readVarInt(in, null));
-            counts[i] = ReplayStream.readVarInt(in, null);
+            counts[i] = readCount(in);
             total += counts[i];
+            if (total > data.length) throw new IOException("Bad tile entity count");
         }
         int[] positions = new int[total];
         int at = 0;
@@ -179,6 +180,13 @@ public final class TileBatch {
             }
             if (minY <= maxY) sink.chunkDone(chunkX[i], chunkZ[i], minY, maxY);
         }
+    }
+
+    /** A number of things that each take at least a byte of what is left. */
+    private static int readCount(DataInputStream in) throws IOException {
+        int count = ReplayStream.readVarInt(in, null);
+        if (count < 0 || count > in.available()) throw new IOException("Bad count " + count);
+        return count;
     }
 
     private static int zigzag(int value) {

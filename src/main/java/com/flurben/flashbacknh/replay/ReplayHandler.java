@@ -209,44 +209,24 @@ public final class ReplayHandler implements PacketFilter.Listener {
         if (!ReplayArchive.extractEntry(archive, ReplayFormat.ENTRY_STREAM, streamFile)) {
             throw new IOException("Replay has no stream");
         }
-        ReplayStream stream = ReplayStream.open(streamFile);
-        long indexedAt = System.nanoTime();
-        if (stream.getTickCount() == 0) {
-            stream.close();
-            throw new IOException("Replay is empty");
-        }
-
-        RegistrySnapshot registry = null;
-        byte[] reg = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_REGISTRY);
-        if (reg != null) registry = RegistrySnapshot.fromBytes(reg);
-
-        EditorState editor;
-        byte[] ed = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_EDITOR);
-        editor = ed != null ? EditorState.fromJson(new String(ed, StandardCharsets.UTF_8))
-            : EditorState.createDefault();
-
-        ReplayHandler handler = new ReplayHandler(archive, meta, streamFile, stream, registry, editor);
-        byte[] capeJson = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_CAPES);
-        if (capeJson != null) {
-            ReplayCapes capes = new ReplayCapes(CapeData.fromJson(new String(capeJson, StandardCharsets.UTF_8)));
-            if (!capes.isEmpty()) handler.capes = capes;
-        }
-        if (registry != null) {
-            List<String> missing = registry.inject();
-            if (missing != null && !missing.isEmpty()) {
-                FlashbackNH.LOG
-                    .warn("Replay references {} blocks/items that are not installed: {}", missing.size(), missing);
-                Notifications.show(
-                    "Registry mismatch",
-                    missing.size() + " missing blocks/items, the replay may look wrong",
-                    8000);
-            }
+        ReplayStream stream = null;
+        ReplayHandler handler;
+        long indexedAt;
+        try {
+            stream = ReplayStream.open(streamFile);
+            indexedAt = System.nanoTime();
+            handler = load(archive, meta, streamFile, stream);
+        } catch (Throwable t) {
+            if (stream != null) stream.close();
+            FileUtils.deleteQuietly(streamFile);
+            throw t;
         }
         active = handler;
-        WornItems.clear();
-        CameraEntity.forgetLast();
-        DistantHorizonsCompat.enterReplay(meta.dhFolders);
         try {
+            handler.injectRegistry();
+            WornItems.clear();
+            CameraEntity.forgetLast();
+            DistantHorizonsCompat.enterReplay(meta.dhFolders);
             handler.startConnection();
             handler.fastForwardTo(0);
             if (mc.theWorld == null || mc.thePlayer == null) {
@@ -264,6 +244,38 @@ public final class ReplayHandler implements PacketFilter.Listener {
             (indexedAt - openStart) / 1_000_000L,
             streamFile.length());
         mc.displayGuiScreen(new GuiReplayEditor());
+    }
+
+    /** Reads what the archive holds besides the stream. */
+    private static ReplayHandler load(File archive, ReplayMeta meta, File streamFile, ReplayStream stream)
+        throws IOException {
+        if (stream.getTickCount() == 0) throw new IOException("Replay is empty");
+        byte[] reg = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_REGISTRY);
+        RegistrySnapshot registry = reg != null ? RegistrySnapshot.fromBytes(reg) : null;
+        byte[] ed = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_EDITOR);
+        EditorState editor = ed != null ? EditorState.fromJson(new String(ed, StandardCharsets.UTF_8))
+            : EditorState.createDefault();
+        ReplayHandler handler = new ReplayHandler(archive, meta, streamFile, stream, registry, editor);
+        byte[] capeJson = ReplayArchive.readEntry(archive, ReplayFormat.ENTRY_CAPES);
+        if (capeJson != null) {
+            ReplayCapes capes = new ReplayCapes(CapeData.fromJson(new String(capeJson, StandardCharsets.UTF_8)));
+            if (!capes.isEmpty()) handler.capes = capes;
+        }
+        return handler;
+    }
+
+    private void injectRegistry() {
+        if (registry != null) {
+            List<String> missing = registry.inject();
+            if (missing != null && !missing.isEmpty()) {
+                FlashbackNH.LOG
+                    .warn("Replay references {} blocks/items that are not installed: {}", missing.size(), missing);
+                Notifications.show(
+                    "Registry mismatch",
+                    missing.size() + " missing blocks/items, the replay may look wrong",
+                    8000);
+            }
+        }
     }
 
     /** Leaves the replay and returns to the replay list. */
@@ -746,7 +758,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
     private void deliverTick(int tick) {
         try {
             stream.readTick(tick, this::handleRecord);
-        } catch (IOException e) {
+        } catch (Throwable e) {
+            // a damaged replay must not close the game
             FlashbackNH.LOG.error("Failed to read tick {}", tick, e);
         }
     }

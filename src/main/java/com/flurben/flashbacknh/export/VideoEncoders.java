@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +22,18 @@ import com.flurben.flashbacknh.FlashbackNH;
  * has.
  */
 public final class VideoEncoders {
+
+    /** The libx264 presets an export can use, fastest first. */
+    public static final List<String> X264_PRESETS = Collections.unmodifiableList(
+        Arrays.asList("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"));
+
+    /**
+     * This preset, or medium if there is no such preset. The name can come from somebody else's replay, and Java on
+     * Windows does not escape quotes in arguments, so any other text could add arguments of its own to ffmpeg's.
+     */
+    public static String x264Preset(String name) {
+        return X264_PRESETS.contains(name) ? name : "medium";
+    }
 
     /** An encoder choice of the export dialog. */
     public enum Choice {
@@ -201,7 +214,7 @@ public final class VideoEncoders {
                 add(a, "-q:v", String.valueOf(clamp(100 - crf * 2, 1, 100)), "-pix_fmt", "yuv420p");
                 break;
             default:
-                add(a, "-preset", preset == null || preset.isEmpty() ? "medium" : preset);
+                add(a, "-preset", x264Preset(preset));
                 add(a, "-crf", String.valueOf(crf), "-pix_fmt", "yuv420p");
                 if (threads > 0) add(a, "-threads", String.valueOf(threads));
                 break;

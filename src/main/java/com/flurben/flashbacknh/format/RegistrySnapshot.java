@@ -1,6 +1,7 @@
 package com.flurben.flashbacknh.format;
 
 import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 
 import com.flurben.flashbacknh.FlashbackNH;
+import com.flurben.flashbacknh.util.Untrusted;
 
 import cpw.mods.fml.common.registry.GameData;
 
@@ -23,6 +25,9 @@ import cpw.mods.fml.common.registry.GameData;
  * playback.
  */
 public final class RegistrySnapshot {
+
+    /** Unpacked. A large pack's map takes a few MB. */
+    private static final int MAX_SIZE = 64 << 20;
 
     public final Map<String, Integer> ids;
     public final Set<String> blockSubstitutions;
@@ -79,7 +84,8 @@ public final class RegistrySnapshot {
     }
 
     public static RegistrySnapshot fromBytes(byte[] bytes) throws IOException {
-        NBTTagCompound root = CompressedStreamTools.readCompressed(new ByteArrayInputStream(bytes));
+        NBTTagCompound root = CompressedStreamTools
+            .read(new DataInputStream(new ByteArrayInputStream(Untrusted.gunzip(bytes, MAX_SIZE))));
         NBTTagCompound map = root.getCompoundTag("ids");
         Map<String, Integer> ids = new HashMap<>();
         for (Object key : map.func_150296_c()) {

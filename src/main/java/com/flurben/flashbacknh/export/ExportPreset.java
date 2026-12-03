@@ -62,7 +62,7 @@ public final class ExportPreset {
         s.format = FFmpegEncoder.Format.parse(format);
         s.encoder = VideoEncoders.Choice.parse(encoder);
         s.crf = crf;
-        s.preset = x264Preset;
+        s.preset = VideoEncoders.x264Preset(x264Preset);
         s.mp4Layout = FFmpegEncoder.Mp4Layout.parse(mp4Layout);
         s.pngCompression = pngCompression;
         s.extraFrames = extraFrames;

@@ -19,6 +19,7 @@ import org.apache.commons.io.FileUtils;
 import com.flurben.flashbacknh.Config;
 import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.recording.RecordingManager;
+import com.flurben.flashbacknh.util.Untrusted;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -197,7 +198,12 @@ public final class DistantHorizonsCompat {
      */
     private static synchronized File resolve(String relative) {
         if (relative == null) return null;
-        File database = new File(new File(Minecraft.getMinecraft().mcDataDir, relative), DATABASE);
+        File recorded = Untrusted.inside(Minecraft.getMinecraft().mcDataDir, relative);
+        if (recorded == null) {
+            FlashbackNH.LOG.warn("Ignoring a Distant Horizons folder outside the game directory: {}", relative);
+            return null;
+        }
+        File database = new File(recorded, DATABASE);
         if (!database.isFile()) return null;
         try {
             File scratch = scratchCopies.get(relative);

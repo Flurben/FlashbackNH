@@ -2,7 +2,6 @@ package com.flurben.flashbacknh.gui;
 
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -12,8 +11,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import javax.imageio.ImageIO;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -35,6 +32,7 @@ import com.flurben.flashbacknh.format.ReplayFormat;
 import com.flurben.flashbacknh.format.ReplayMeta;
 import com.flurben.flashbacknh.recording.RecordingManager;
 import com.flurben.flashbacknh.replay.ReplayHandler;
+import com.flurben.flashbacknh.util.Untrusted;
 
 /** Lists saved replays. */
 public class GuiReplaySelect extends GuiScreen implements GuiYesNoCallback {
@@ -349,7 +347,7 @@ public class GuiReplaySelect extends GuiScreen implements GuiYesNoCallback {
             try {
                 byte[] data = ReplayArchive.readEntry(e.file, ReplayFormat.ENTRY_THUMBNAIL);
                 if (data != null) {
-                    BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
+                    BufferedImage img = Untrusted.readImage(data);
                     if (img != null) {
                         e.texture = new DynamicTexture(img);
                         e.thumbnail = mc.getTextureManager()
@@ -411,7 +409,9 @@ public class GuiReplaySelect extends GuiScreen implements GuiYesNoCallback {
                 return;
             } else if (Util.getOSType() == Util.EnumOS.WINDOWS) {
                 Runtime.getRuntime()
-                    .exec(new String[] { "cmd.exe", "/C", "start", "\"\"", path });
+                    // not through cmd, which would run what follows an & in the path; the quotes are for Explorer,
+                    // which splits at commas
+                    .exec(new String[] { "explorer.exe", '"' + path + '"' });
                 return;
             }
             if (Desktop.isDesktopSupported()) {

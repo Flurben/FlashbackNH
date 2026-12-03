@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -57,6 +58,7 @@ public final class ReplayMeta {
         ReplayMeta meta = GSON.fromJson(json, ReplayMeta.class);
         if (meta == null) meta = new ReplayMeta();
         if (meta.markers == null) meta.markers = new ArrayList<>();
+        meta.markers.removeIf(Objects::isNull);
         if (meta.mods == null) meta.mods = new ArrayList<>();
         if (meta.dhFolders == null) meta.dhFolders = new HashMap<>();
         if (meta.name == null) meta.name = "Replay";
