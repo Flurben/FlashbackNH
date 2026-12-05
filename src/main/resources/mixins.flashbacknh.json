@@ -29,6 +29,7 @@
     "early.MixinMinecraft",
     "early.MixinNetHandlerPlayClient",
     "early.MixinPlayerControllerMP",
+    "early.MixinRendererLivingEntity",
     "early.MixinRenderManager",
     "early.MixinServerUtilitiesNotifications",
     "early.MixinSoundManager",

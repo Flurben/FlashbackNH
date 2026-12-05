@@ -1,0 +1,50 @@
+# Hidden armor: the player and a zombie both wear full iron armor. Expected at shown: all of it on both. At hidden and in
+# the export: the player without helmet and boots, the zombie without chestplate and leggings. At back: all of it again.
+boot NHTest
+srv gamerule doMobSpawning false
+srv gamemode 1 @me
+srv time set 6000
+srv difficulty 1
+srv tp @me -29.5 151 -38.5
+look 0 0
+wear armor 0 minecraft:iron_boots 0
+wear armor 1 minecraft:iron_leggings 0
+wear armor 2 minecraft:iron_chestplate 0
+wear armor 3 minecraft:iron_helmet 0
+srv summon Zombie -31 151 -37 {PersistenceRequired:1,Equipment:[{},{id:309,Count:1},{id:308,Count:1},{id:307,Count:1},{id:306,Count:1}]}
+view 2
+wait 3000
+shot live
+view 0
+rec start
+wait 4000
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+pause
+seek 40
+wait 2000
+camera -28.5 154 -33.5 180 30
+wait 1000
+shot shown
+armorhide player 9
+armorhide mob 6
+wait 500
+shot hidden
+pausemenu
+wait 500
+# Window > Player List
+gui click 85 6
+wait 300
+gui click 95 19
+wait 500
+shot panel
+gui close
+render PNG armor 30 40 640 360 10
+armorhide player 0
+armorhide mob 0
+wait 500
+shot back
+end

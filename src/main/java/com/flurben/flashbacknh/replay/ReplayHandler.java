@@ -1306,6 +1306,16 @@ public final class ReplayHandler implements PacketFilter.Listener {
         return false;
     }
 
+    /** True if the armor in this slot (0 boots to 3 helmet) of the entity is not drawn. */
+    public boolean isArmorHidden(Entity entity, int slot) {
+        return !editor.visuals.hiddenArmor.isEmpty() && editor.visuals.isArmorHidden(entityKey(entity), slot);
+    }
+
+    public void toggleArmor(Entity entity, int slot) {
+        editor.visuals.toggleArmor(entityKey(entity), slot);
+        markEditorDirty();
+    }
+
     public static String entityKey(Entity entity) {
         if (entity instanceof EntityPlayer) {
             EntityPlayer p = (EntityPlayer) entity;

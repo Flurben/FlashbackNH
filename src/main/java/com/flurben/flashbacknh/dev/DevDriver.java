@@ -658,6 +658,9 @@ public final class DevDriver {
             case "visual":
                 visual(h, a);
                 break;
+            case "armorhide":
+                armorHide(h, a);
+                break;
             case "export":
                 export(h, a);
                 break;
@@ -1311,6 +1314,29 @@ public final class DevDriver {
         else if (t == float.class) f.setFloat(v, Float.parseFloat(a[2]));
         else if (t == int.class) f.setInt(v, Integer.parseInt(a[2]));
         else f.set(v, Visuals.Weather.valueOf(a[2]));
+    }
+
+    /** armorhide <player|mob> <bits>: which armor slots of the nearest player or mob in armor are not drawn. */
+    private void armorHide(ReplayHandler h, String[] a) {
+        Entity target = null;
+        for (Object o : mc.theWorld.loadedEntityList) {
+            Entity e = (Entity) o;
+            if (e instanceof CameraEntity || !(e instanceof net.minecraft.entity.EntityLivingBase)) continue;
+            if ((e instanceof EntityPlayer) != a[1].equals("player")) continue;
+            net.minecraft.entity.EntityLivingBase l = (net.minecraft.entity.EntityLivingBase) e;
+            if (l.getEquipmentInSlot(4) == null && l.getEquipmentInSlot(1) == null) continue;
+            if (target == null || e.getDistanceSqToEntity(h.getCamera()) < target.getDistanceSqToEntity(h.getCamera()))
+                target = e;
+        }
+        if (target == null) {
+            log("armorhide: no " + a[1]);
+            return;
+        }
+        int bits = Integer.parseInt(a[2]);
+        for (int slot = 0; slot < 4; slot++) {
+            if (h.isArmorHidden(target, slot) != ((bits >> slot & 1) != 0)) h.toggleArmor(target, slot);
+        }
+        log("armorhide " + target.getCommandSenderName() + " " + h.editor.visuals.hiddenArmor);
     }
 
     private void export(ReplayHandler h, String[] a) throws Exception {

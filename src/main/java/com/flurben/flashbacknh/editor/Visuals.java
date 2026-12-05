@@ -1,6 +1,8 @@
 package com.flurben.flashbacknh.editor;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /** Render settings of the replay viewer. Saved with the editor state. */
@@ -48,6 +50,32 @@ public final class Visuals {
     /** Entities hidden by uuid (players) or entity id prefixed with '#'. */
     public Set<String> hiddenEntities = new HashSet<>();
 
+    /**
+     * Armor not drawn, by the same keys as {@link #hiddenEntities}: a bit per armor slot, 1 boots, 2 leggings, 4
+     * chestplate, 8 helmet.
+     */
+    public Map<String, Integer> hiddenArmor = new HashMap<>();
+
+    /** True if the armor in this slot (0 boots to 3 helmet) of the entity with this key is not drawn. */
+    public boolean isArmorHidden(String key, int slot) {
+        Integer bits = hiddenArmor.get(key);
+        return bits != null && (bits >> slot & 1) != 0;
+    }
+
+    public void toggleArmor(String key, int slot) {
+        int bits = hiddenArmor.getOrDefault(key, 0) ^ 1 << slot;
+        if (bits == 0) hiddenArmor.remove(key);
+        else hiddenArmor.put(key, bits);
+    }
+
+    /** Drops what a replay from someone else could hold that this cannot use. */
+    void sanitiseArmor() {
+        if (hiddenArmor == null) hiddenArmor = new HashMap<>();
+        hiddenArmor.entrySet()
+            .removeIf(e -> e.getKey() == null || e.getValue() == null || (e.getValue() & 15) == 0);
+        hiddenArmor.replaceAll((k, b) -> b & 15);
+    }
+
     public Visuals copy() {
         Visuals v = new Visuals();
         v.showChat = showChat;
@@ -75,6 +103,7 @@ public final class Visuals {
         v.centerGuide = centerGuide;
         v.showCameraPath = showCameraPath;
         v.hiddenEntities = new HashSet<>(hiddenEntities);
+        v.hiddenArmor = new HashMap<>(hiddenArmor);
         return v;
     }
 }

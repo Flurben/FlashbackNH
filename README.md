@@ -78,6 +78,9 @@ FlashbackNH is client-side only. It works in singleplayer and on servers; the se
   Playback speed and flying speed can be typed in too.
 - Player list: spectate any player (first person, including the recorder's HUD), hide/show players, teleport the
   camera to them; spectate nearby mobs.
+- Hide armor: per player, and per mob while you spectate it, the helmet, chestplate, leggings and boots can each be
+  hidden in the Player List. It counts for the editor view and exports, and covers what Cosmetic Armor Reworked shows in
+  their place. A pumpkin or head worn as a helmet is not armor and stays.
 - Visuals: toggle chat (which also covers Server Utilities notifications such as backups and claimed chunks), scoreboard, player list, boss bar, entities, players, particles, sky, clouds and nametags;
   override FOV, time of day and weather; night vision; camera roll; camera shake; rule-of-thirds and center guides.
 - Editor state (keyframes, in/out points, visuals, export settings) is saved inside the replay file.
@@ -258,6 +261,10 @@ results read from screenshots, exported files and logs.
   few images where leaves or an edge covered about half of a marker, the file hid the ones that were covered in the
   picture and no others. In DaVinci Resolve 21, the attached text shrank, went away and came back in the six frames
   looked at.
+- Hidden armor (`tools/scenarios/armor.txt`): the recorder and a zombie in full iron armor. With the recorder's helmet
+  and boots and the zombie's chestplate and leggings hidden, those were gone in the editor and in a PNG export, and
+  everything came back when shown again. The Player List showed the four checkboxes as set. A unit test covers saving,
+  undo and redo, and bad values in a replay's file.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
@@ -279,6 +286,8 @@ results read from screenshots, exported files and logs.
 - Sound: WebM and ProRes exports, sounds that move or loop (minecarts, jukeboxes, machines), mods' own sounds, the
   recording player's sounds on a server, and exports with speed keyframes. How the export's sound compares with what
   the game plays was checked by its timing and levels, not by listening.
+- Hidden armor with shader packs, together with Cosmetic Armor Reworked, on other players on a server, and by clicking
+  the checkboxes with a real mouse (the harness set them).
 - Worn items and cosmetic armor on a server, and of other players. Cosmetic armor mods other than Cosmetic Armor
   Reworked are not supported.
 - Other addons. FalseTweaks 4.4.5 crashed at startup in the pack with FlashbackNH installed; the cause was not determined.

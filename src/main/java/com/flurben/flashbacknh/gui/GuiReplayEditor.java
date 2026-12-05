@@ -1226,12 +1226,21 @@ public class GuiReplayEditor extends GuiScreen {
         for (Object o : mc.theWorld.playerEntities) {
             if (!(o instanceof CameraEntity)) list.add((Entity) o);
         }
+        Entity mob = h.getSpectating();
+        if (mob instanceof EntityLivingBase && !(mob instanceof EntityPlayer)) {
+            // a mob has no row of its own: its armor is set while spectating it
+            if (y >= clipTop && y + 48 < clipBottom) {
+                ui.text(ui.trim("Spectating " + mob.getCommandSenderName(), w), x, y, Ui.TEXT);
+                armorRows(h, mob, x, y + 10, w);
+            }
+            y += 40;
+        }
         if (list.isEmpty()) {
             ui.text("No players", x, y, Ui.TEXT_DIM);
             return y + 12;
         }
         for (Entity e : list) {
-            boolean visible = y >= clipTop && y + 24 < clipBottom;
+            boolean visible = y >= clipTop && y + 48 < clipBottom;
             if (visible) {
                 boolean hidden = h.editor.visuals.hiddenEntities.contains(ReplayHandler.entityKey(e));
                 String name = e.getCommandSenderName() + (e.getEntityId() == h.getLocalPlayerId() ? " (recorder)" : "");
@@ -1240,13 +1249,28 @@ public class GuiReplayEditor extends GuiScreen {
                 if (ui.button("Spectate", x, y + 10, bw, 12)) h.spectate(e);
                 if (ui.button(hidden ? "Show" : "Hide", x + bw + 2, y + 10, bw, 12)) h.toggleHidden(e);
                 if (ui.button("TP", x + 2 * (bw + 2), y + 10, bw, 12)) teleportTo(h, e);
+                armorRows(h, e, x, y + 24, w);
             }
-            y += 26;
+            y += 50;
         }
         if (y >= clipTop && y + 12 < clipBottom) {
             if (ui.button("Spectate Mobs Nearby...", x, y, w, 12)) openNearbyMenu(h);
         }
         return y + 14;
+    }
+
+    private static final String[] ARMOR = { "boots", "legs", "chest", "helmet" };
+
+    /** Hide armor checkboxes, helmet first, two to a row. */
+    private void armorRows(ReplayHandler h, Entity e, int x, int y, int w) {
+        String key = ReplayHandler.entityKey(e);
+        int cw = (w - 4) / 2;
+        for (int i = 0; i < 4; i++) {
+            int slot = 3 - i;
+            boolean hidden = h.editor.visuals.isArmorHidden(key, slot);
+            if (ui.checkbox("Hide " + ARMOR[slot], hidden, x + i % 2 * (cw + 4), y + i / 2 * 12, cw) != hidden)
+                h.toggleArmor(e, slot);
+        }
     }
 
     private void openNearbyMenu(final ReplayHandler h) {
@@ -1385,7 +1409,8 @@ public class GuiReplayEditor extends GuiScreen {
             && a.cameraShake == b.cameraShake
             && a.shakeFrequency == b.shakeFrequency
             && a.shakeAmplitude == b.shakeAmplitude
-            && a.hiddenEntities.equals(b.hiddenEntities);
+            && a.hiddenEntities.equals(b.hiddenEntities)
+            && a.hiddenArmor.equals(b.hiddenArmor);
     }
 
     private static String cap(String s) {

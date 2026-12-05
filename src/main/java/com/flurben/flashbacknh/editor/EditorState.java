@@ -46,6 +46,7 @@ public final class EditorState {
     public void ensureTracks() {
         if (tracks == null) tracks = new ArrayList<>();
         if (visuals == null) visuals = new Visuals();
+        visuals.sanitiseArmor();
         if (export == null) export = new ExportSettings();
         if (markers == null) markers = new ArrayList<>();
         markers.removeIf(Objects::isNull);
