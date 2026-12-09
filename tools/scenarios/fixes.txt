@@ -1,0 +1,39 @@
+# 0.6.3 fixes. Expected: hearts_survival shows hearts and food, hearts_creative only the hotbar; freecam_view2 looks
+# from the camera, not from behind it, although F5 is set to third person; chunks/ has terrain in its first image.
+boot NHTest
+srv gamerule doMobSpawning false
+srv gamemode 0 @me
+srv time set 4000
+srv tp @me -29.5 151 -40.5
+look 0 10
+wait 3000
+rec start
+wait 3000
+srv gamemode 1 @me
+wait 3000
+save
+leave
+until noworld 60000
+wait 3000
+view 2
+replay newest
+pause
+seek 40
+wait 2000
+spectate player
+wait 1000
+gui close
+wait 500
+shot hearts_survival
+seek 150
+wait 2000
+shot hearts_creative
+spectate off
+camera -29.5 160 -50 0 20
+wait 1000
+shot freecam_view2
+state
+render PNG chunks 0 60 640 360 30
+exit
+until noreplay 60000
+end

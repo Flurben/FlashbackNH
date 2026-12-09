@@ -24,6 +24,8 @@ public final class HotbarState {
     public int xpLevel;
     public float xpProgress;
     public final ItemStack[] hotbar = new ItemStack[9];
+    /** Creative mode has no health, food, armor or experience bar. Replays from before 0.6.3 always show them. */
+    public boolean creative;
 
     public static byte[] capture(EntityPlayer p) {
         try {
@@ -50,6 +52,7 @@ public final class HotbarState {
             }
             root.setTag("items", list);
             CompressedStreamTools.write(root, out);
+            out.writeBoolean(p.capabilities.isCreativeMode);
             out.flush();
             return bos.toByteArray();
         } catch (IOException e) {
@@ -78,6 +81,7 @@ public final class HotbarState {
                     s.hotbar[slot] = ItemStack.loadItemStackFromNBT(tag);
                 }
             }
+            s.creative = in.available() > 0 && in.readBoolean();
             return s;
         } catch (Exception e) {
             return null;

@@ -52,6 +52,7 @@ import com.flurben.flashbacknh.editor.KeyframeTrack;
 import com.flurben.flashbacknh.editor.TrackType;
 import com.flurben.flashbacknh.editor.TrackingMarker;
 import com.flurben.flashbacknh.editor.Visuals;
+import com.flurben.flashbacknh.export.Exporter;
 import com.flurben.flashbacknh.format.CapeData;
 import com.flurben.flashbacknh.format.PacketChunks;
 import com.flurben.flashbacknh.format.RegistrySnapshot;
@@ -104,6 +105,12 @@ public final class ReplayHandler implements PacketFilter.Listener {
         return active != null;
     }
 
+    /** Pausing stops only playing sounds, so new ones are dropped too while the window is in the background. */
+    public static boolean soundsMuted() {
+        ReplayHandler h = active;
+        return h != null && h.soundsPausedUnfocused;
+    }
+
     public static ReplayHandler get() {
         return active;
     }
@@ -121,6 +128,10 @@ public final class ReplayHandler implements PacketFilter.Listener {
     }
 
     private final Minecraft mc = Minecraft.getMinecraft();
+    /** F5 perspective from before the replay, given back on exit; the free camera always uses first person. */
+    private final int perspectiveBefore = mc.gameSettings.thirdPersonView;
+    /** Sounds are paused while the window is in the background, as the game's own pause menu does in singleplayer. */
+    private boolean soundsPausedUnfocused;
     public final File archive;
     public final ReplayMeta meta;
     private final File streamFile;
@@ -314,6 +325,9 @@ public final class ReplayHandler implements PacketFilter.Listener {
     private void close(boolean saveEditor) {
         if (saveEditor) save();
         clockDriver = null;
+        mc.gameSettings.thirdPersonView = perspectiveBefore;
+        if (soundsPausedUnfocused) mc.getSoundHandler()
+            .resumeSounds();
         try {
             mc.renderViewEntity = mc.thePlayer;
             if (connection != null) connection.close();
@@ -1145,6 +1159,15 @@ public final class ReplayHandler implements PacketFilter.Listener {
 
     /** Called every frame before the world is rendered. */
     public void onRenderFrame(float partialTicks) {
+        // exports pause the speakers themselves
+        boolean background = !org.lwjgl.opengl.Display.isActive();
+        if (background != soundsPausedUnfocused && !Exporter.isExporting()) {
+            soundsPausedUnfocused = background;
+            if (background) mc.getSoundHandler()
+                .pauseSounds();
+            else mc.getSoundHandler()
+                .resumeSounds();
+        }
         if (mc.theWorld == null) return;
         CameraEntity camera = getCamera();
         if (camera == null) return;
@@ -1166,6 +1189,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
         } else if (mc.renderViewEntity != camera) {
             mc.renderViewEntity = camera;
         }
+        // third person would put the view behind or in front of the free camera, and turn its controls around
+        if (mc.renderViewEntity == camera) mc.gameSettings.thirdPersonView = 0;
 
         // Camera path
         KeyframeTrack camTrack = editor.track(TrackType.CAMERA);

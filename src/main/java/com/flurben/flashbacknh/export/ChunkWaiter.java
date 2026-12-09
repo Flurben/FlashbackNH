@@ -10,7 +10,8 @@ import com.flurben.flashbacknh.mixins.early.AccessorRenderGlobal;
 
 /**
  * Tells whether all visible chunks have finished building, so exported frames never contain holes. Supports the
- * vanilla renderer and Angelica's Celeritas renderer (read-only reflection, no Angelica dependency).
+ * vanilla renderer and Angelica's Celeritas (2.x) and Sodium (1.x) renderers (read-only reflection, no Angelica
+ * dependency).
  */
 public final class ChunkWaiter {
 
@@ -42,18 +43,24 @@ public final class ChunkWaiter {
     private static Object celeritasRenderer() {
         if (!angelicaChecked) {
             angelicaChecked = true;
-            try {
-                Class<?> c = Class.forName("com.gtnewhorizons.angelica.rendering.celeritas.CeleritasWorldRenderer");
-                // older Angelica 2.x only has getInstance, which throws until the renderer exists
+            // Angelica 2.x renders with Celeritas, Angelica 1.x (as in GTNH 2.8.4) with Sodium
+            for (String name : new String[] { "com.gtnewhorizons.angelica.rendering.celeritas.CeleritasWorldRenderer",
+                "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer" }) {
                 try {
-                    angelicaInstance = c.getMethod("getInstanceOrNull");
-                } catch (NoSuchMethodException e) {
-                    angelicaInstance = c.getMethod("getInstance");
+                    Class<?> c = Class.forName(name);
+                    // older versions only have getInstance, which may throw until the renderer exists
+                    try {
+                        angelicaInstance = c.getMethod("getInstanceOrNull");
+                    } catch (NoSuchMethodException e) {
+                        angelicaInstance = c.getMethod("getInstance");
+                    }
+                    angelicaComplete = c.getMethod("isTerrainRenderComplete");
+                    FlashbackNH.LOG.info("Angelica detected: export waits for chunk builds of {}", c.getSimpleName());
+                    break;
+                } catch (Throwable ignored) {
+                    angelicaInstance = null;
+                    angelicaComplete = null;
                 }
-                angelicaComplete = c.getMethod("isTerrainRenderComplete");
-                FlashbackNH.LOG.info("Angelica detected: export waits for Celeritas chunk builds");
-            } catch (Throwable ignored) {
-                angelicaInstance = null;
             }
         }
         if (angelicaInstance == null || angelicaComplete == null) return null;

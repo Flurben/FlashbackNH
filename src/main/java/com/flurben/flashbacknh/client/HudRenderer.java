@@ -58,6 +58,27 @@ public final class HudRenderer {
         gui.drawTexturedModalRect(x, height - 22, 0, 0, 182, 22);
         gui.drawTexturedModalRect(x - 1 + Math.max(0, Math.min(8, s.selectedSlot)) * 20, height - 23, 0, 22, 24, 22);
 
+        if (!s.creative) drawSurvivalBars(gui, s, mc, x, w, height);
+
+        // items
+        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+        RenderHelper.enableGUIStandardItemLighting();
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = s.hotbar[i];
+            if (stack == null) continue;
+            int ix = x + 3 + i * 20, iy = height - 19;
+            try {
+                ITEM_RENDERER.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, ix, iy);
+                ITEM_RENDERER.renderItemOverlayIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, ix, iy);
+            } catch (Throwable ignored) {}
+        }
+        RenderHelper.disableStandardItemLighting();
+        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1, 1, 1, 1);
+    }
+
+    private static void drawSurvivalBars(Gui gui, HotbarState s, Minecraft mc, int x, int w, int height) {
         mc.getTextureManager()
             .bindTexture(ICONS);
         // experience bar
@@ -99,22 +120,5 @@ public final class HudRenderer {
             mc.fontRenderer.drawString(lvl, lx, xpY - 7, 0);
             mc.fontRenderer.drawString(lvl, lx, xpY - 6, 0x80FF20);
         }
-
-        // items
-        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-        RenderHelper.enableGUIStandardItemLighting();
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = s.hotbar[i];
-            if (stack == null) continue;
-            int ix = x + 3 + i * 20, iy = height - 19;
-            try {
-                ITEM_RENDERER.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, ix, iy);
-                ITEM_RENDERER.renderItemOverlayIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, ix, iy);
-            } catch (Throwable ignored) {}
-        }
-        RenderHelper.disableStandardItemLighting();
-        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glColor4f(1, 1, 1, 1);
     }
 }

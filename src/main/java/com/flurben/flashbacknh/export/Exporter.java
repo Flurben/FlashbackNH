@@ -65,6 +65,8 @@ public final class Exporter implements ReplayHandler.ClockDriver {
     private int warmupLeft;
     private int extraLeft;
     private int waited;
+    private long waitStartNanos;
+    private static final long FIRST_FRAME_WAIT_NANOS = 60_000_000_000L;
     private FrameReader reader;
     private long handOffNanos;
     private boolean finished;
@@ -304,10 +306,16 @@ public final class Exporter implements ReplayHandler.ClockDriver {
                 skipped = 1;
                 return;
             }
-            if (settings.waitForChunks && waited < 240 && !ChunkWaiter.isComplete()) {
-                waited++;
-                skipped = 1;
-                return;
+            if (settings.waitForChunks && !ChunkWaiter.isComplete()) {
+                if (waited++ == 0) waitStartNanos = System.nanoTime();
+                // the first frame starts from few or no built chunks, so it may wait much longer than later ones
+                boolean keepWaiting = framesWritten == 0 ? System.nanoTime() - waitStartNanos < FIRST_FRAME_WAIT_NANOS
+                    : waited <= 240;
+                if (keepWaiting) {
+                    skipped = 1;
+                    return;
+                }
+                if (framesWritten == 0) FlashbackNH.LOG.warn("Chunks still building after 60 s, exporting anyway");
             }
             if (extraLeft > 0) {
                 extraLeft--;

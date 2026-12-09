@@ -26,7 +26,7 @@ results read from screenshots, exported files and logs.
 - Editor: adding, moving, copying, pasting and deleting keyframes, in/out points, markers, the camera path following
   keyframes, and the visuals panel (FOV, roll, time, weather, hidden entities, guides).
 - Export at 1920x1080 and 60 FPS: MP4 and PNG sequences with the expected frame counts and no editor GUI or HUD, with
-  and without shaders. On the pack's own Angelica the first second can show chunks loading in .
+  and without shaders.
 - Distant Horizons, singleplayer overworld: LODs at replay open, after seeking both ways, in an MP4 export, and live
   again afterwards. A checksum of the real LOD database did not change between opening and exiting the replay. The same
   with Complementary Reimagined r5.7.1 and r5.9.3, the latter also with exports at the window size.
@@ -85,6 +85,10 @@ results read from screenshots, exported files and logs.
   and boots and the zombie's chestplate and leggings hidden, those were gone in the editor and in a PNG export, and
   everything came back when shown again. The Player List showed the four checkboxes as set. A unit test covers saving,
   undo and redo, and bad values in a replay's file.
+- Fixes in 0.6.3 (`tools/scenarios/fixes.txt`), singleplayer with Angelica 2.1.16: the recorded HUD showed hearts and
+  food while the player was in survival and only the hotbar after switching to creative during the recording. With F5
+  set to third person before opening the replay, the free camera still looked from its own position. An export waited
+  for the chunks before its first image.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
@@ -110,4 +114,7 @@ results read from screenshots, exported files and logs.
   the checkboxes with a real mouse (the harness set them).
 - Worn items and cosmetic armor on a server, and of other players. Cosmetic armor mods other than Cosmetic Armor
   Reworked are not supported.
+- Exports waiting for chunks with Angelica 1.0.0-beta66b (the version in GTNH 2.8.4), and with large render distances.
+- Pausing sounds while the game is in the background during a replay. The buzz it is meant to stop was not heard here:
+  with the window in the background, the game kept 165 FPS and started no sounds.
 - Other addons. FalseTweaks 4.4.5 crashed at startup in the pack with FlashbackNH installed; the cause was not determined.
