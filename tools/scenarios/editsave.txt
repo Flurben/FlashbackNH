@@ -1,0 +1,20 @@
+# Edits survive leaving a replay and opening it again right away, while they are still being saved in the background.
+# Expected: "kfcount 2" after reopening, and no "Unable to save editor state" in the log.
+boot NHTest
+srv time set 6000
+rec start
+wait 4000
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+pause
+kf fov 10 50
+kf fov 30 70
+exit
+replay newest
+kfcount fov
+exit
+wait 3000
+end

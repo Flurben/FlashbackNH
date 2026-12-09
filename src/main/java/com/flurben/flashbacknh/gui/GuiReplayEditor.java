@@ -1122,8 +1122,7 @@ public class GuiReplayEditor extends GuiScreen {
                 if (index == 0) mc.displayGuiScreen(new GuiExport(this));
                 else if (index == 1) {
                     h.markEditorDirty();
-                    h.saveEditorAsync();
-                    Notifications.show("FlashbackNH", "Saved editor state");
+                    h.saveEditorAsync(true);
                 } else if (index == 2) h.exit();
                 break;
             case "Edit":

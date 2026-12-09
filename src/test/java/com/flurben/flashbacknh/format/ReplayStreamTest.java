@@ -2,7 +2,10 @@ package com.flurben.flashbacknh.format;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -60,6 +63,31 @@ class ReplayStreamTest {
     }
 
     @Test
+    void repeatedPacketReadsBackAsTheOriginal() throws IOException {
+        File f = new File(tmp, "stream.fbnh");
+        byte[] chunk = new byte[1000];
+        for (int i = 0; i < chunk.length; i++) chunk[i] = (byte) (i * 7);
+        long sizeAfterFirst;
+        try (RecordWriter w = new RecordWriter(f, false)) {
+            w.writeRecord(ReplayFormat.REC_PACKET, new byte[] { 5 });
+            w.writeRecord(ReplayFormat.REC_PACKET, chunk);
+            w.writeTick();
+            sizeAfterFirst = w.getBytes();
+            w.writeRecord(ReplayFormat.REC_PACKET, chunk.clone());
+            w.writeTick();
+            // the second copy is only a reference to the first
+            assertTrue(w.getBytes() - sizeAfterFirst < 20);
+        }
+        try (ReplayStream s = ReplayStream.open(f)) {
+            List<ReplayStream.Record> t1 = read(s, 1);
+            assertEquals(1, t1.size());
+            assertEquals(ReplayFormat.REC_PACKET, t1.get(0).type);
+            assertArrayEquals(chunk, t1.get(0).data);
+            assertArrayEquals(chunk, read(s, 0).get(1).data);
+        }
+    }
+
+    @Test
     void truncatedRecordingIsRecoverable() throws IOException {
         File f = new File(tmp, "stream.fbnh");
         try (RecordWriter w = new RecordWriter(f, false)) {
@@ -104,6 +132,16 @@ class ReplayStreamTest {
         ReplayArchive.update(zip, upd);
         assertNotNull(ReplayArchive.readEntry(zip, ReplayFormat.ENTRY_EDITOR));
         assertArrayEquals(new byte[] { 1, 2 }, ReplayArchive.readEntry(zip, ReplayFormat.ENTRY_THUMBNAIL));
+        // a second save replaces the entry, and null removes one
+        upd.put(ReplayFormat.ENTRY_EDITOR, "{\"a\":1}".getBytes(StandardCharsets.UTF_8));
+        upd.put(ReplayFormat.ENTRY_THUMBNAIL, null);
+        ReplayArchive.update(zip, upd);
+        assertArrayEquals(
+            "{\"a\":1}".getBytes(StandardCharsets.UTF_8),
+            ReplayArchive.readEntry(zip, ReplayFormat.ENTRY_EDITOR));
+        assertNull(ReplayArchive.readEntry(zip, ReplayFormat.ENTRY_THUMBNAIL));
+        assertEquals("Test Replay", ReplayArchive.readMeta(zip).name);
+        assertFalse(new File(tmp, "test.zip.tmp").exists());
 
         File extracted = new File(tmp, "out/stream.fbnh");
         ReplayArchive.extractEntry(zip, ReplayFormat.ENTRY_STREAM, extracted);

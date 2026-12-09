@@ -209,25 +209,29 @@ public final class ReplayHandler implements PacketFilter.Listener {
         if (RecordingManager.INSTANCE.isRecording()) RecordingManager.INSTANCE.finish();
 
         long openStart = System.nanoTime();
-        ReplayMeta meta = ReplayArchive.readMeta(archive);
         File cacheDir = new File(RecordingManager.rootDir(), "cache");
         cacheDir.mkdirs();
         File streamFile = new File(cacheDir, "playback-" + System.nanoTime() + ".fbnh");
-        if (!ReplayArchive.extractEntry(archive, ReplayFormat.ENTRY_STREAM, streamFile)) {
-            throw new IOException("Replay has no stream");
-        }
         ReplayStream stream = null;
         ReplayHandler handler;
         long indexedAt;
-        try {
-            stream = ReplayStream.open(streamFile);
-            indexedAt = System.nanoTime();
-            handler = load(archive, meta, streamFile, stream);
-        } catch (Throwable t) {
-            if (stream != null) stream.close();
-            FileUtils.deleteQuietly(streamFile);
-            throw t;
+        // waits for edits of this replay that are still being saved
+        synchronized (ReplayHandler.class) {
+            ReplayMeta meta = ReplayArchive.readMeta(archive);
+            if (!ReplayArchive.extractEntry(archive, ReplayFormat.ENTRY_STREAM, streamFile)) {
+                throw new IOException("Replay has no stream");
+            }
+            try {
+                stream = ReplayStream.open(streamFile);
+                indexedAt = System.nanoTime();
+                handler = load(archive, meta, streamFile, stream);
+            } catch (Throwable t) {
+                if (stream != null) stream.close();
+                FileUtils.deleteQuietly(streamFile);
+                throw t;
+            }
         }
+        ReplayMeta meta = handler.meta;
         active = handler;
         try {
             handler.injectRegistry();
@@ -293,7 +297,7 @@ public final class ReplayHandler implements PacketFilter.Listener {
 
     /** Keeps the user's edits and settings when the replay closes, or the game does with a replay open. */
     private void save() {
-        saveEditorAsync();
+        saveEditorAsync(false);
         cameraController.saveSettings();
     }
 
@@ -335,7 +339,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
         history.changed();
     }
 
-    public void saveEditorAsync() {
+    /** Saves the edits in the background, and says so when it is done if {@code announce}. Failures always show. */
+    public void saveEditorAsync(boolean announce) {
         if (!editorDirty) return;
         editorDirty = false;
         final byte[] json = editor.toJson()
@@ -348,8 +353,10 @@ public final class ReplayHandler implements PacketFilter.Listener {
                 synchronized (ReplayHandler.class) {
                     ReplayArchive.update(file, map);
                 }
+                if (announce) Notifications.show("FlashbackNH", "Saved editor state");
             } catch (Throwable e) {
                 FlashbackNH.LOG.error("Unable to save editor state", e);
+                Notifications.show("Unable to save edits", String.valueOf(e.getMessage()), 10000);
             }
         });
     }

@@ -10,6 +10,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.ProviderNotFoundException;
+import java.nio.file.StandardCopyOption;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -51,10 +57,28 @@ public final class ReplayArchive {
     }
 
     /**
-     * Rewrites an existing archive, replacing (or adding) the given entries and keeping everything else. A null value
-     * removes the entry.
+     * Replaces (or adds) the given entries of an existing archive and keeps everything else. A null value removes the
+     * entry. The zip file system copies the other entries as they are, without packing the stream again.
      */
     public static void update(File archive, Map<String, byte[]> replacements) throws IOException {
+        FileSystem zip;
+        try {
+            zip = FileSystems.newFileSystem(archive.toPath(), (ClassLoader) null);
+        } catch (ProviderNotFoundException e) {
+            rewrite(archive, replacements);
+            return;
+        }
+        try (FileSystem fs = zip) {
+            for (Map.Entry<String, byte[]> e : replacements.entrySet()) {
+                Path path = fs.getPath(e.getKey());
+                if (e.getValue() == null) Files.deleteIfExists(path);
+                else Files.write(path, e.getValue());
+            }
+        }
+    }
+
+    /** For a Java without the zip file system: unpacks and packs every entry again, which is slow for long replays. */
+    private static void rewrite(File archive, Map<String, byte[]> replacements) throws IOException {
         File tmp = new File(archive.getParentFile(), archive.getName() + ".tmp");
         Map<String, byte[]> pending = new LinkedHashMap<>(replacements);
         try (ZipFile zip = new ZipFile(archive);
@@ -157,12 +181,8 @@ public final class ReplayArchive {
         }
     }
 
+    /** In one step, so that there is never a moment without the archive. */
     private static void replace(File tmp, File target) throws IOException {
-        if (target.exists() && !target.delete()) {
-            throw new IOException("Unable to replace " + target);
-        }
-        if (!tmp.renameTo(target)) {
-            throw new IOException("Unable to rename " + tmp + " to " + target);
-        }
+        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 }

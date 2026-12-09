@@ -8,6 +8,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.NetworkManager;
@@ -34,6 +36,8 @@ public final class RecordingManager {
     public static final RecordingManager INSTANCE = new RecordingManager();
 
     private volatile Recorder current;
+    /** Work directories being packaged right now, which are not left behind for recovery. */
+    private static final Set<File> SAVING = ConcurrentHashMap.newKeySet();
 
     private RecordingManager() {}
 
@@ -84,13 +88,8 @@ public final class RecordingManager {
         boolean disconnected = !r.getManager()
             .isChannelOpen() || (r.isStarted() && mc.theWorld == null);
         if (disconnected) {
-            if (r.isStarted() && Config.autoFinishRecording) {
-                finish();
-            } else if (r.isStarted()) {
-                finish();
-            } else {
-                cancel();
-            }
+            if (r.isStarted()) finish();
+            else cancel();
             return;
         }
         boolean wasStarted = r.isStarted();
@@ -196,6 +195,7 @@ public final class RecordingManager {
     /** Packages a finished work directory into a replay archive on a background thread. */
     public static void saveAsync(final File workDir, final ReplayMeta meta, final String name) {
         meta.name = name;
+        SAVING.add(workDir);
         Saves.start("FlashbackNH replay save", () -> {
             try {
                 File target = uniqueFile(replaysDir(), sanitize(name), ".zip");
@@ -218,6 +218,8 @@ public final class RecordingManager {
             } catch (Throwable e) {
                 FlashbackNH.LOG.error("Unable to save replay", e);
                 Notifications.show("Error Saving Replay", String.valueOf(e.getMessage()), 8000);
+            } finally {
+                SAVING.remove(workDir);
             }
         });
     }
@@ -237,7 +239,7 @@ public final class RecordingManager {
         Recorder r = current;
         for (File d : dirs) {
             if (!d.isDirectory()) continue;
-            if (r != null && d.equals(r.getWorkDir())) continue;
+            if (r != null && d.equals(r.getWorkDir()) || SAVING.contains(d)) continue;
             if (new File(d, ReplayFormat.ENTRY_STREAM).exists()) out.add(d);
         }
         return out;

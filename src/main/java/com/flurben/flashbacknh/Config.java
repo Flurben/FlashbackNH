@@ -27,7 +27,6 @@ public final class Config {
 
     // Recording
     public static boolean autoStartRecording;
-    public static boolean autoFinishRecording;
     public static boolean quicksave;
     public static boolean showRecordingToasts;
     public static boolean markDimensionChanges;
@@ -127,11 +126,9 @@ public final class Config {
             CAT_RECORDING,
             false,
             "Automatically start a recording when joining a world/server. Recordings that start on join are the most accurate, especially on servers.");
-        autoFinishRecording = c.getBoolean(
-            "autoFinish",
-            CAT_RECORDING,
-            true,
-            "Automatically finish (save) the recording when leaving the world/server.");
+        // removed in 0.6.2: a recording was always finished when leaving, whatever it said
+        c.getCategory(CAT_RECORDING)
+            .remove("autoFinish");
         quicksave = c.getBoolean(
             "quicksave",
             CAT_RECORDING,
