@@ -89,6 +89,9 @@ results read from screenshots, exported files and logs.
   food while the player was in survival and only the hotbar after switching to creative during the recording. With F5
   set to third person before opening the replay, the free camera still looked from its own position. An export waited
   for the chunks before its first image.
+- Personal Space 1.0.33 (`tools/scenarios/personal_space.txt`), singleplayer: a recording started inside a personal
+  dimension opens in that dimension, and the game enters it normally after leaving the replay. A replay recorded before
+  this fix, which used to fail at its start, opens with an overworld sky in the dimension.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
@@ -117,4 +120,5 @@ results read from screenshots, exported files and logs.
 - Exports waiting for chunks with Angelica 1.0.0-beta66b (the version in GTNH 2.8.4), and with large render distances.
 - Pausing sounds while the game is in the background during a replay. The buzz it is meant to stop was not heard here:
   with the window in the background, the game kept 165 FPS and started no sounds.
+- Personal Space on a server, and Galacticraft space stations and other dimensions that mods register while playing.
 - Other addons. FalseTweaks 4.4.5 crashed at startup in the pack with FlashbackNH installed; the cause was not determined.

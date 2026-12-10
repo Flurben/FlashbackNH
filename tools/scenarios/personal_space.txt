@@ -1,0 +1,50 @@
+# Personal Space: makes a personal dimension through the portal's settings screen (preset 2, Done), goes in, records
+# there mid-session, opens the replay and seeks back to its start. Expected: no "unknown dimension" warning and no failed
+# replay packets; every state after entering shows dim=<id>/Personal World (a stand-in would say Overworld), and the
+# shots show the flat ground and the player under the personal dimension's sky. In a world that already has the
+# dimension, the settings screen does not open ("No screen open") and the rest still works.
+boot NHTest
+srv gamemode 1 @me
+srv tp @me -29.5 151 -40.5
+wait 3000
+srv clear @me
+srv setblock -30 151 -38 personalspace:personalPortal
+wait 1500
+place -30 151 -38 2
+wait 1500
+gui click 106 202
+wait 300
+gui click 125 223
+wait 2000
+place -30 151 -38 2
+wait 8000
+look 0 20
+wait 500
+state
+shot ps_inside
+rec start
+wait 3000
+walk 30
+wait 2000
+save
+leave
+until noworld 60000
+wait 3000
+replay newest
+wait 5000
+# behind the player's start, looking south at where they walk
+camera -29.5 10 -46 0 25
+wait 1000
+state
+shot ps_replay
+# back to the start: the replay reloads from its first snapshot and gets the dimension list again
+seekreload 0
+wait 3000
+camera -29.5 10 -46 0 25
+wait 1000
+state
+shot ps_rewind
+exit
+until noreplay 60000
+wait 2000
+end

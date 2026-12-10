@@ -59,6 +59,7 @@ import net.minecraft.world.chunk.IChunkProvider;
 
 import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.compat.MultipartCompat;
+import com.flurben.flashbacknh.compat.PersonalSpaceCompat;
 import com.flurben.flashbacknh.compat.WornItems;
 import com.flurben.flashbacknh.format.ReplayFormat;
 import com.flurben.flashbacknh.format.TileBatch;
@@ -309,6 +310,9 @@ public final class WorldSnapshot {
         WorldSettings.GameType gameType = world.getWorldInfo()
             .getGameType();
         if (gameType == null || gameType == WorldSettings.GameType.NOT_SET) gameType = WorldSettings.GameType.SURVIVAL;
+
+        // before the dimension is entered: the client cannot load a personal dimension it was not told about
+        if (initial || lastDim == null || lastDim != dim) packet(PersonalSpaceCompat.worldListPacket());
 
         if (initial) {
             int maxPlayers = mc.getNetHandler() != null ? mc.getNetHandler().currentServerMaxPlayers : 20;

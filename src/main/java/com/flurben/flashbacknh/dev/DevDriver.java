@@ -1389,6 +1389,10 @@ public final class DevDriver {
                     mc.thePlayer.rotationPitch));
         }
         if (mc.theWorld != null) {
+            b.append(" dim=")
+                .append(mc.theWorld.provider.dimensionId)
+                .append('/')
+                .append(mc.theWorld.provider.getDimensionName());
             b.append(" entities=")
                 .append(mc.theWorld.loadedEntityList.size());
             b.append(" tiles=")

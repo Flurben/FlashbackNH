@@ -25,8 +25,8 @@ Record your gameplay, play it back, and turn it into cinematic videos in **GT Ne
   WebM, ProRes, GIF and PNG sequences, with sound mixed from the replay and hardware encoders (NVENC, QSV, AMF).
 - **Tracking markers**: pin markers to blocks, players or mobs and export their exact positions for DaVinci Resolve,
   so text and graphics stick to them without motion tracking.
-- **Compatible with** Angelica shader packs, Distant Horizons LODs, Forge Multipart, mod capes, Baubles, backpacks and
-  Cosmetic Armor Reworked.
+- **Compatible with** Angelica shader packs, Distant Horizons LODs, Forge Multipart, Personal Space dimensions, mod capes, Baubles,
+  backpacks and Cosmetic Armor Reworked.
 
 ## Screenshots
 
@@ -84,6 +84,8 @@ does.
 
 ## Known limitations
 
+- Replays recorded before 0.6.4 in a dimension the game only learns about from the server, such as a Personal Space
+  dimension, open with an overworld sky in that dimension.
 - Replays aren't compatible with Flashback's file format.
 - Distant Horizons LODs come from your local LOD database as it is now, not as it was when you recorded.
 - With the Angelica version in GTNH 2.8.4, the first second of an export can show chunks loading in.

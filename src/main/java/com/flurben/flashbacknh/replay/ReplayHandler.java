@@ -45,6 +45,7 @@ import org.apache.commons.io.FileUtils;
 import com.flurben.flashbacknh.FlashbackNH;
 import com.flurben.flashbacknh.compat.DistantHorizonsCompat;
 import com.flurben.flashbacknh.compat.MultipartCompat;
+import com.flurben.flashbacknh.compat.PersonalSpaceCompat;
 import com.flurben.flashbacknh.compat.WornItems;
 import com.flurben.flashbacknh.editor.CameraRig;
 import com.flurben.flashbacknh.editor.EditorState;
@@ -111,6 +112,19 @@ public final class ReplayHandler implements PacketFilter.Listener {
         return h != null && h.soundsPausedUnfocused;
     }
 
+    /**
+     * Registers a dimension the client does not know, as a plain overworld-like one, while a replay enters it. Mods
+     * such as Personal Space register theirs only when the server says so; replays recorded before 0.6.4 do not have
+     * that.
+     */
+    public static void ensureDimension(int dimension) {
+        ReplayHandler h = active;
+        if (h == null || net.minecraftforge.common.DimensionManager.isDimensionRegistered(dimension)) return;
+        net.minecraftforge.common.DimensionManager.registerDimension(dimension, 0);
+        h.standInDimensions.add(dimension);
+        FlashbackNH.LOG.warn("Replay enters unknown dimension {}; showing it with an overworld sky", dimension);
+    }
+
     public static ReplayHandler get() {
         return active;
     }
@@ -128,6 +142,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
     }
 
     private final Minecraft mc = Minecraft.getMinecraft();
+    /** Dimensions registered by {@link #ensureDimension}, removed again when the replay closes. */
+    private final List<Integer> standInDimensions = new ArrayList<>();
     /** F5 perspective from before the replay, given back on exit; the free camera always uses first person. */
     private final int perspectiveBefore = mc.gameSettings.thirdPersonView;
     /** Sounds are paused while the window is in the background, as the game's own pause menu does in singleplayer. */
@@ -339,6 +355,8 @@ public final class ReplayHandler implements PacketFilter.Listener {
         WornItems.clear();
         if (capes != null) capes.release();
         DistantHorizonsCompat.exitReplay();
+        for (int d : standInDimensions) net.minecraftforge.common.DimensionManager.unregisterDimension(d);
+        PersonalSpaceCompat.forgetReplayDimensions();
         RegistrySnapshot.revert();
         VisualsApplier.restore();
         try {

@@ -1,6 +1,8 @@
 package com.flurben.flashbacknh.mixins.early;
 
 import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.network.play.server.S01PacketJoinGame;
+import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.network.play.server.S40PacketDisconnect;
 
@@ -34,5 +36,16 @@ public class MixinNetHandlerPlayClient {
         at = @At("HEAD"))
     private void flashbacknh$rememberTileData(S35PacketUpdateTileEntity packet, CallbackInfo ci) {
         ServerTileData.received(packet);
+    }
+
+    /** A replay may enter a dimension that a mod only registers when its server says so, see {@link ReplayHandler}. */
+    @Inject(method = "handleJoinGame(Lnet/minecraft/network/play/server/S01PacketJoinGame;)V", at = @At("HEAD"))
+    private void flashbacknh$joinDimension(S01PacketJoinGame packet, CallbackInfo ci) {
+        ReplayHandler.ensureDimension(packet.func_149194_f());
+    }
+
+    @Inject(method = "handleRespawn(Lnet/minecraft/network/play/server/S07PacketRespawn;)V", at = @At("HEAD"))
+    private void flashbacknh$respawnDimension(S07PacketRespawn packet, CallbackInfo ci) {
+        ReplayHandler.ensureDimension(packet.func_149082_c());
     }
 }
