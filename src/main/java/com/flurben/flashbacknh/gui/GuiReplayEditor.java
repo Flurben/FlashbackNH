@@ -406,20 +406,17 @@ public class GuiReplayEditor extends GuiScreen {
         tracksTop = tlTop + CONTROLS_H + RULER_H;
     }
 
+    /** Lines up with the whole picture, which the panels cover a part of but never resize. */
     private void drawGuides(ReplayHandler h) {
         Visuals v = h.editor.visuals;
-        int top = hideUi ? 0 : MENU_H;
-        int bottom = hideUi ? height : tlTop;
-        int right = hideUi ? width : viewportRight;
         if (v.ruleOfThirds) {
-            int w = right, hh = bottom - top;
-            ui.rect(w / 3, top, 1, hh, 0x60FFFFFF);
-            ui.rect(w * 2 / 3, top, 1, hh, 0x60FFFFFF);
-            ui.rect(0, top + hh / 3, w, 1, 0x60FFFFFF);
-            ui.rect(0, top + hh * 2 / 3, w, 1, 0x60FFFFFF);
+            ui.rect(width / 3, 0, 1, height, 0x60FFFFFF);
+            ui.rect(width * 2 / 3, 0, 1, height, 0x60FFFFFF);
+            ui.rect(0, height / 3, width, 1, 0x60FFFFFF);
+            ui.rect(0, height * 2 / 3, width, 1, 0x60FFFFFF);
         }
         if (v.centerGuide) {
-            int cx = right / 2, cy = (top + bottom) / 2;
+            int cx = width / 2, cy = height / 2;
             ui.rect(cx - 6, cy, 13, 1, 0x80FFFFFF);
             ui.rect(cx, cy - 6, 1, 13, 0x80FFFFFF);
         }

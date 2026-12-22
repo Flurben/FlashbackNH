@@ -92,6 +92,8 @@ results read from screenshots, exported files and logs.
 - Personal Space 1.0.33 (`tools/scenarios/personal_space.txt`), singleplayer: a recording started inside a personal
   dimension opens in that dimension, and the game enters it normally after leaving the replay. A replay recorded before
   this fix, which used to fail at its start, opens with an overworld sky in the dimension.
+- Thirds and center guides at 1920x1080, GUI scale 3: in the same place with no panel open, with the Player List open
+  and with the UI hidden.
 - No crashes and no failed replay packets in the final runs.
 
 **Not tested**
